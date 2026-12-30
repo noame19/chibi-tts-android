@@ -7,7 +7,7 @@ use std::mem::ManuallyDrop;
 use std::os::unix::fs::FileExt;
 use std::os::unix::io::FromRawFd;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{OnceLock, RwLock};
+use std::sync::RwLock;
 
 use chibi_tts::model::{Model as TtsModel, Options};
 use chibi_yomi::layer1::layer1;
@@ -86,13 +86,14 @@ impl LoadedTts {
 
 struct Engine {
     yomi: YomiModel<'static>,
+    _yomi_buf: AlignedBuf,
     words: Words,
     tts: RwLock<LoadedTts>,
     custom_dict: RwLock<frontend::CustomDict>,
-    cancel_gen: AtomicU64,
 }
 
-static ENGINE: OnceLock<Engine> = OnceLock::new();
+static ENGINE: RwLock<Option<Engine>> = RwLock::new(None);
+static CANCEL_GEN: AtomicU64 = AtomicU64::new(0);
 
 fn read_fd_slice(fd: jint, offset: jlong, length: jlong) -> Result<Vec<u8>, String> {
     if fd < 0 || offset < 0 || length <= 0 {
@@ -110,17 +111,16 @@ fn read_fd_slice(fd: jint, offset: jlong, length: jlong) -> Result<Vec<u8>, Stri
     Ok(buf)
 }
 
-fn init_engine_from_buffers(
+fn build_engine(
     yomi_raw: &[u8],
     words_raw: &[u8],
     tts_raw: &[u8],
     tts_key: String,
-) -> Result<&'static Engine, String> {
-    if let Some(e) = ENGINE.get() {
-        return Ok(e);
-    }
-    let yomi_bytes = chibi_core::memory::leak_aligned(yomi_raw);
-    let yomi_file = chibi_core::gguf::read(yomi_bytes)?;
+) -> Result<Engine, String> {
+    let yomi_buf = AlignedBuf::from_slice(yomi_raw)?;
+    let static_slice: &'static [u8] =
+        unsafe { std::slice::from_raw_parts(yomi_buf.as_slice().as_ptr(), yomi_buf.as_slice().len()) };
+    let yomi_file = chibi_core::gguf::read(static_slice)?;
     let yomi = YomiModel::new(&yomi_file)?;
 
     let tsv = std::str::from_utf8(words_raw).map_err(|e| format!("words utf8: {e}"))?;
@@ -128,19 +128,33 @@ fn init_engine_from_buffers(
 
     let loaded_tts = LoadedTts::from_bytes(tts_raw, tts_key)?;
 
-    let _ = ENGINE.set(Engine {
+    Ok(Engine {
         yomi,
+        _yomi_buf: yomi_buf,
         words,
         tts: RwLock::new(loaded_tts),
         custom_dict: RwLock::new(frontend::CustomDict::default()),
-        cancel_gen: AtomicU64::new(0),
-    });
-    Ok(ENGINE.get().expect("engine initialized"))
+    })
 }
 
-fn load_engine(yomi_path: &str, words_path: &str, tts_path: &str) -> Result<&'static Engine, String> {
-    if let Some(e) = ENGINE.get() {
-        return Ok(e);
+fn init_engine_from_buffers(
+    yomi_raw: &[u8],
+    words_raw: &[u8],
+    tts_raw: &[u8],
+    tts_key: String,
+) -> Result<(), String> {
+    let mut guard = ENGINE.write().map_err(|_| "engine lock".to_string())?;
+    if guard.is_some() {
+        return Ok(());
+    }
+    let engine = build_engine(yomi_raw, words_raw, tts_raw, tts_key)?;
+    *guard = Some(engine);
+    Ok(())
+}
+
+fn load_engine(yomi_path: &str, words_path: &str, tts_path: &str) -> Result<(), String> {
+    if ENGINE.read().map(|g| g.is_some()).unwrap_or(false) {
+        return Ok(());
     }
     let yomi_raw = std::fs::read(yomi_path).map_err(|e| format!("read yomi: {e}"))?;
     let words_raw = std::fs::read(words_path).map_err(|e| format!("read words: {e}"))?;
@@ -149,8 +163,8 @@ fn load_engine(yomi_path: &str, words_path: &str, tts_path: &str) -> Result<&'st
 }
 
 #[inline]
-fn is_cancelled(engine: &Engine, epoch: u64) -> bool {
-    engine.cancel_gen.load(Ordering::SeqCst) != epoch
+fn is_cancelled(_engine: &Engine, epoch: u64) -> bool {
+    CANCEL_GEN.load(Ordering::SeqCst) != epoch
 }
 
 const MAX_SPLIT_DEPTH: usize = 8;
@@ -367,7 +381,7 @@ pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeInitFromFds(
     tts_offset: jlong,
     tts_len: jlong,
 ) -> jint {
-    if ENGINE.get().is_some() {
+    if ENGINE.read().map(|g| g.is_some()).unwrap_or(false) {
         return 0;
     }
     let Ok(yomi_raw) = read_fd_slice(yomi_fd, yomi_offset, yomi_len) else {
@@ -436,7 +450,10 @@ pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeLoadTtsFile(
     _class: JClass,
     path: JString,
 ) -> jint {
-    let Some(engine) = ENGINE.get() else {
+    let Ok(guard) = ENGINE.read() else {
+        return -1;
+    };
+    let Some(engine) = guard.as_ref() else {
         return -1;
     };
     let Ok(jp) = env.get_string(&path) else {
@@ -471,7 +488,10 @@ pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeLoadTtsFromFd(
     tts_offset: jlong,
     tts_len: jlong,
 ) -> jint {
-    let Some(engine) = ENGINE.get() else {
+    let Ok(guard) = ENGINE.read() else {
+        return -1;
+    };
+    let Some(engine) = guard.as_ref() else {
         return -1;
     };
     if let Ok(guard) = engine.tts.read() {
@@ -499,8 +519,9 @@ pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeSampleRate(
     _class: JClass,
 ) -> jint {
     ENGINE
-        .get()
-        .and_then(|e| e.tts.read().ok())
+        .read()
+        .ok()
+        .and_then(|g| g.as_ref().and_then(|e| e.tts.read().ok()))
         .map(|t| t.model.config.sample_rate as jint)
         .unwrap_or(24000)
 }
@@ -511,8 +532,9 @@ pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeVoices<'local>(
     _class: JClass<'local>,
 ) -> JObjectArray<'local> {
     let voices: Vec<String> = ENGINE
-        .get()
-        .and_then(|e| e.tts.read().ok())
+        .read()
+        .ok()
+        .and_then(|g| g.as_ref().and_then(|e| e.tts.read().ok()))
         .map(|t| t.model.config.voices.clone())
         .unwrap_or_default();
     vec_to_jstring_array(&mut env, &voices)
@@ -533,7 +555,10 @@ pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeSetCustomDict(
     _class: JClass,
     tsv: JString,
 ) -> jint {
-    let Some(engine) = ENGINE.get() else {
+    let Ok(guard) = ENGINE.read() else {
+        return -1;
+    };
+    let Some(engine) = guard.as_ref() else {
         return -1;
     };
     let Ok(jtsv) = env.get_string(&tsv) else {
@@ -548,13 +573,24 @@ pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeSetCustomDict(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeRelease(
+    _env: JNIEnv,
+    _class: JClass,
+) {
+    CANCEL_GEN.fetch_add(1, Ordering::SeqCst);
+    if let Ok(mut guard) = ENGINE.write() {
+        let _ = guard.take();
+    }
+    lexibit::release();
+    chibi_core::linear::shutdown();
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeCancel(
     _env: JNIEnv,
     _class: JClass,
 ) {
-    if let Some(e) = ENGINE.get() {
-        e.cancel_gen.fetch_add(1, Ordering::SeqCst);
-    }
+    CANCEL_GEN.fetch_add(1, Ordering::SeqCst);
 }
 
 #[unsafe(no_mangle)]
@@ -574,10 +610,13 @@ pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeSynthesize(
     use_lexibit: jboolean,
     callback: JObject,
 ) -> jint {
-    let Some(engine) = ENGINE.get() else {
+    let Ok(guard) = ENGINE.read() else {
         return -1;
     };
-    let epoch = engine.cancel_gen.load(Ordering::SeqCst);
+    let Some(engine) = guard.as_ref() else {
+        return -1;
+    };
+    let epoch = CANCEL_GEN.load(Ordering::SeqCst);
 
     let Ok(jtext) = env.get_string(&text) else {
         return -2;

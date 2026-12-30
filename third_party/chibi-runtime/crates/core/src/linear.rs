@@ -273,8 +273,9 @@ fn linear_rows_range(
 mod pool {
     use super::{COLUMNS, linear_rows_range};
     use crate::weights::Weights;
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     use std::sync::{Condvar, Mutex, OnceLock};
+    use std::thread::JoinHandle;
 
     const MAX_WORKERS: usize = 7;
     const PARALLEL_THRESHOLD_OPS: usize = 65_536;
@@ -308,9 +309,11 @@ mod pool {
         state: Mutex<(Option<Job>, usize)>,
         wake_workers: Condvar,
         wake_done: Condvar,
+        quit: AtomicBool,
     }
 
     static POOL: OnceLock<Pool> = OnceLock::new();
+    static WORKERS: Mutex<Vec<JoinHandle<()>>> = Mutex::new(Vec::new());
 
     fn get_pool() -> &'static Pool {
         POOL.get_or_init(|| {
@@ -319,24 +322,44 @@ mod pool {
                 state: Mutex::new((None, 0)),
                 wake_workers: Condvar::new(),
                 wake_done: Condvar::new(),
+                quit: AtomicBool::new(false),
             };
             pool
         })
     }
 
-    static SPAWNED: OnceLock<()> = OnceLock::new();
-
     fn ensure_spawned() -> &'static Pool {
         let pool = get_pool();
-        SPAWNED.get_or_init(|| {
+        let mut workers = WORKERS.lock().unwrap();
+        if workers.is_empty() {
+            pool.quit.store(false, Ordering::SeqCst);
             for worker_idx in 1..=MAX_WORKERS {
-                std::thread::Builder::new()
+                let handle = std::thread::Builder::new()
                     .name(format!("chibi-lin-{worker_idx}"))
                     .spawn(move || worker_loop(pool, worker_idx))
                     .expect("spawn chibi linear worker");
+                workers.push(handle);
             }
-        });
+        }
+        drop(workers);
         pool
+    }
+
+    pub fn shutdown() {
+        let pool = get_pool();
+        let _dispatch = pool.dispatch_lock.lock().unwrap();
+        {
+            let _guard = pool.state.lock().unwrap();
+            pool.quit.store(true, Ordering::SeqCst);
+            pool.wake_workers.notify_all();
+        }
+        let handles: Vec<JoinHandle<()>> = {
+            let mut workers = WORKERS.lock().unwrap();
+            workers.drain(..).collect()
+        };
+        for handle in handles {
+            let _ = handle.join();
+        }
     }
 
     fn range_for(outputs: usize, total_threads: usize, tid: usize) -> (usize, usize) {
@@ -353,6 +376,9 @@ mod pool {
             let job = {
                 let mut guard = pool.state.lock().unwrap();
                 loop {
+                    if pool.quit.load(Ordering::SeqCst) {
+                        return;
+                    }
                     if let Some(j) = guard.0 {
                         if j.gen_id != last_gen {
                             last_gen = j.gen_id;
@@ -425,6 +451,14 @@ mod pool {
 pub fn set_threads(n: usize) {
     pool::set_threads(n);
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn shutdown() {
+    pool::shutdown();
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn shutdown() {}
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn threads() -> usize {

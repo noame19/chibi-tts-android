@@ -1,8 +1,11 @@
 package jp.poi.chibitts;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.AssetFileDescriptor;
+import android.os.Handler;
+import android.os.Looper;
 import android.content.res.AssetManager;
 import android.media.AudioFormat;
 import android.speech.tts.SynthesisCallback;
@@ -53,8 +56,16 @@ public class ChibiTtsService extends TextToSpeechService {
     private static final String LEXIBIT_DICT_ASSET = "models/lexibit/dictionary.lyx";
     private static final String LEXIBIT_MODEL_ASSET = "models/lexibit/lexibit-yomi-fast.lbq";
 
+    private static final long IDLE_RELEASE_TIMEOUT_MS = 30_000L;
+    private final Handler idleHandler = new Handler(Looper.getMainLooper());
+    private final Runnable idleReleaseRunnable = () -> {
+        if (!synthesizing) {
+            releaseAll("idle-timeout");
+        }
+    };
     private volatile boolean initialized = false;
     private volatile boolean lexibitInitialized = false;
+    private volatile boolean synthesizing = false;
     private volatile long loadedCustomDictMtime = -1L;
     private volatile long catalogStamp = -1L;
     private volatile String currentVoice = VOICE_PREFIX + "mio";
@@ -65,10 +76,59 @@ public class ChibiTtsService extends TextToSpeechService {
     @Override
     public void onCreate() {
         super.onCreate();
-        ensureInitialized();
+        refreshCatalogIfChanged();
+        Log.i(TAG, "Service created");
     }
 
-    private synchronized boolean ensureInitialized() {
+    @Override
+    public boolean onUnbind(Intent intent) {
+        releaseAll("unbind");
+        return false;
+    }
+
+    @Override
+    public void onDestroy() {
+        releaseAll("destroy");
+        super.onDestroy();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_RUNNING_LOW && !synthesizing) {
+            releaseAll("trim-memory-" + level);
+        }
+    }
+
+    @Override
+    public void onLowMemory() {
+        if (!synthesizing) {
+            releaseAll("low-memory");
+        }
+        super.onLowMemory();
+    }
+
+    private void cancelIdleRelease() {
+        idleHandler.removeCallbacks(idleReleaseRunnable);
+    }
+
+    private void scheduleIdleRelease() {
+        cancelIdleRelease();
+        idleHandler.postDelayed(idleReleaseRunnable, IDLE_RELEASE_TIMEOUT_MS);
+    }
+
+    private synchronized void releaseAll(String reason) {
+        cancelIdleRelease();
+        NativeTts.nativeCancel();
+        NativeTts.nativeRelease();
+        initialized = false;
+        lexibitInitialized = false;
+        loadedCustomDictMtime = -1L;
+        sampleRate = 24000;
+        Log.i(TAG, "Released chibi-tts: reason=" + reason);
+    }
+
+    private synchronized boolean ensureChibiInitialized() {
         if (initialized) {
             refreshCatalogIfChanged();
             return true;
@@ -99,9 +159,6 @@ public class ChibiTtsService extends TextToSpeechService {
             initialized = true;
             reloadCustomDictIfChanged();
             refreshCatalogIfChanged();
-            if (READER_LEXIBIT.equals(prefs.getString(KEY_READER, READER_LEXIBIT))) {
-                ensureLexibitInitialized();
-            }
             Log.i(TAG, "Initialized chibi-tts: sr=" + sampleRate + " totalVoices=" + catalog.size()
                 + " lexibit=" + lexibitInitialized);
             return true;
@@ -254,16 +311,12 @@ public class ChibiTtsService extends TextToSpeechService {
 
     @Override
     protected int onLoadLanguage(String lang, String country, String variant) {
-        int avail = onIsLanguageAvailable(lang, country, variant);
-        if (avail >= TextToSpeech.LANG_AVAILABLE) {
-            ensureInitialized();
-        }
-        return avail;
+        return onIsLanguageAvailable(lang, country, variant);
     }
 
     @Override
     public List<Voice> onGetVoices() {
-        ensureInitialized();
+        refreshCatalogIfChanged();
         List<Voice> list = new ArrayList<>();
         for (VoiceCatalog.VoiceEntry entry : catalog) {
             list.add(new Voice(
@@ -283,7 +336,6 @@ public class ChibiTtsService extends TextToSpeechService {
         if (!isJapanese(lang)) {
             return null;
         }
-        ensureInitialized();
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String saved = prefs.getString(KEY_DEFAULT_VOICE, VOICE_PREFIX + "mio");
         return findEntry(saved) != null ? saved : (VOICE_PREFIX + "mio");
@@ -292,7 +344,7 @@ public class ChibiTtsService extends TextToSpeechService {
     @Override
     public int onIsValidVoiceName(String voiceName) {
         if (voiceName == null) return TextToSpeech.ERROR;
-        ensureInitialized();
+        refreshCatalogIfChanged();
         return findEntry(voiceName) != null ? TextToSpeech.SUCCESS : TextToSpeech.ERROR;
     }
 
@@ -329,11 +381,25 @@ public class ChibiTtsService extends TextToSpeechService {
     @Override
     protected void onStop() {
         NativeTts.nativeCancel();
+        if (!synthesizing) {
+            scheduleIdleRelease();
+        }
     }
 
     @Override
     protected void onSynthesizeText(SynthesisRequest request, SynthesisCallback callback) {
-        if (!ensureInitialized()) {
+        cancelIdleRelease();
+        synthesizing = true;
+        try {
+            synthesizeJapanese(request, callback);
+        } finally {
+            synthesizing = false;
+            scheduleIdleRelease();
+        }
+    }
+
+    private void synthesizeJapanese(SynthesisRequest request, SynthesisCallback callback) {
+        if (!ensureChibiInitialized()) {
             callback.error();
             return;
         }

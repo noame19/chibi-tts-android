@@ -475,31 +475,38 @@ pub fn lexibit_json_to_layer1(json_str: &str, sentence: &str) -> Result<Option<L
 
 #[cfg(feature = "lexibit")]
 mod native_engine {
-    use std::sync::OnceLock;
+    use std::sync::RwLock;
 
     use chibi_yomi::layer1::Layer1;
     use lexibit_runtime::Engine;
 
     use super::lexibit_output_to_layer1;
 
-    static ENGINE: OnceLock<Engine> = OnceLock::new();
+    static ENGINE: RwLock<Option<Engine>> = RwLock::new(None);
 
     pub fn init(lex: &[u8], model: &[u8]) -> Result<(), String> {
-        if ENGINE.get().is_some() {
+        let mut guard = ENGINE.write().map_err(|_| "lexibit lock".to_string())?;
+        if guard.is_some() {
             return Ok(());
         }
-        let engine = Engine::load(lex, model)?;
-        let _ = ENGINE.set(engine);
+        *guard = Some(Engine::load(lex, model)?);
         Ok(())
     }
 
     pub fn is_initialized() -> bool {
-        ENGINE.get().is_some()
+        ENGINE.read().map(|g| g.is_some()).unwrap_or(false)
+    }
+
+    pub fn release() {
+        if let Ok(mut guard) = ENGINE.write() {
+            let _ = guard.take();
+        }
     }
 
     pub fn read_to_layer1(sentence: &str) -> Result<Option<Layer1>, String> {
-        let engine = ENGINE
-            .get()
+        let guard = ENGINE.read().map_err(|_| "lexibit lock".to_string())?;
+        let engine = guard
+            .as_ref()
             .ok_or_else(|| "lexibit not initialized".to_string())?;
         let out = engine.read(sentence)?;
         lexibit_output_to_layer1(&out, sentence)
@@ -518,12 +525,14 @@ mod native_engine {
         false
     }
 
+    pub fn release() {}
+
     pub fn read_to_layer1(_sentence: &str) -> Result<Option<Layer1>, String> {
         Err("lexibit feature not enabled".into())
     }
 }
 
-pub use native_engine::{init, is_initialized, read_to_layer1};
+pub use native_engine::{init, is_initialized, read_to_layer1, release};
 
 #[cfg(test)]
 mod tests {

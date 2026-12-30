@@ -11,6 +11,7 @@ import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.preference.CheckBoxPreference;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceFragment;
@@ -20,8 +21,10 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.text.InputType;
+import android.text.format.DateFormat;
 import android.view.MenuItem;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
@@ -39,6 +42,7 @@ import java.util.Set;
 public class SettingsActivity extends Activity {
     private static final int REQ_OPEN_DICT = 1001;
     private static final int REQ_OPEN_MODEL = 1002;
+    private static final int REQ_OPEN_MTV = 1003;
     private static final String KEY_TEST_TEXT = "last_test_text";
 
     private static final String VOICE_PREVIEW_SAMPLE =
@@ -84,6 +88,7 @@ public class SettingsActivity extends Activity {
     private volatile boolean ttsReady = false;
     private volatile long speakStartNs = 0L;
     private volatile String lastStatus = "初期化中...";
+    private volatile boolean modelDownloading = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -158,7 +163,7 @@ public class SettingsActivity extends Activity {
     }
 
     SharedPreferences prefs() {
-        return getSharedPreferences(ChibiTtsService.PREFS_NAME, Context.MODE_PRIVATE);
+        return getSharedPreferences(ChibiTtsService.PREFS_NAME, Context.MODE_PRIVATE | Context.MODE_MULTI_PROCESS);
     }
 
     void updateStatus(String msg) {
@@ -276,6 +281,119 @@ public class SettingsActivity extends Activity {
             }
         }));
         dialog.show();
+    }
+
+    void showNeuttsVoiceDialog(String lang) {
+        final String[] shorts = "en".equals(lang)
+            ? new String[] { "arthur", "nora" }
+            : new String[] { "wei", "lin", "jun" };
+        final String key = "en".equals(lang) ? NeuttsEngine.KEY_DEFAULT_EN : NeuttsEngine.KEY_DEFAULT_ZH;
+        final String prefix = "en".equals(lang) ? NeuttsEngine.VOICE_PREFIX_EN : NeuttsEngine.VOICE_PREFIX_ZH;
+        final String sample = "en".equals(lang)
+            ? "Hello. This is the English voice preview."
+            : "你好，这是中文语音试听。";
+        String[] labels = new String[shorts.length];
+        for (int i = 0; i < shorts.length; i++) {
+            labels[i] = shorts[i] + ("en".equals(lang) ? " (English)" : " (中文)");
+        }
+        String cur = prefs().getString(key, shorts[0]);
+        int checked = 0;
+        for (int i = 0; i < shorts.length; i++) {
+            if (shorts[i].equals(cur)) {
+                checked = i;
+                break;
+            }
+        }
+        final int[] selected = new int[] { checked };
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("en".equals(lang) ? "既定の話者 (English)" : "既定の話者 (中文)")
+            .setSingleChoiceItems(labels, checked, (d, which) -> {
+                selected[0] = which;
+                speakTextWithVoice(sample, "preview-" + lang, prefix + shorts[which]);
+            })
+            .setPositiveButton("決定", (d, w) -> {
+                prefs().edit().putString(key, shorts[selected[0]]).apply();
+                updateStatus(lastStatus);
+            })
+            .setNeutralButton("試聴", null)
+            .setNegativeButton("キャンセル", (d, w) -> stopSpeaking())
+            .setOnCancelListener(d -> stopSpeaking())
+            .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
+            speakTextWithVoice(sample, "preview-" + lang, prefix + shorts[selected[0]])
+        ));
+        dialog.show();
+    }
+
+    void startNeuModelDownload() {
+        if (modelDownloading) {
+            Toast.makeText(this, "ダウンロード中です", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        modelDownloading = true;
+        updateStatus("NeuTTS モデルをダウンロード中...");
+        new Thread(() -> {
+            try {
+                NeuttsEngine.downloadModels(this, (stage, done, total) -> {
+                    int pct = total > 0 ? (int)(done * 100 / total) : 0;
+                    updateStatus("NeuTTS モデル (" + stage + "): " + pct + "%");
+                });
+                runOnUiThread(() -> {
+                    modelDownloading = false;
+                    Toast.makeText(this, "NeuTTS モデルをダウンロードしました", Toast.LENGTH_LONG).show();
+                    updateStatus("NeuTTS モデル取得完了");
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    modelDownloading = false;
+                    Toast.makeText(this, "NeuTTS ダウンロード失敗: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    updateStatus("NeuTTS ダウンロード失敗: " + e.getMessage());
+                });
+            }
+        }, "neutts-download").start();
+    }
+
+    void openMtvFilePicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        startActivityForResult(intent, REQ_OPEN_MTV);
+    }
+
+    void promptMtvImport(Uri uri) {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int)(16 * getResources().getDisplayMetrics().density);
+        layout.setPadding(pad, pad, pad, pad);
+        EditText transcript = new EditText(this);
+        transcript.setHint("音色ファイルの発話内容（文字起こし）");
+        transcript.setSingleLine(false);
+        layout.addView(transcript);
+        EditText lang = new EditText(this);
+        lang.setHint("言語コード (en / zh)");
+        lang.setText("en");
+        layout.addView(lang);
+        new AlertDialog.Builder(this)
+            .setTitle("NeuTTS 音色を取り込む (.mtv)")
+            .setView(layout)
+            .setPositiveButton("取り込む", (d, w) -> importMtvFromUri(uri, transcript.getText().toString(), lang.getText().toString().trim()))
+            .setNegativeButton("キャンセル", null)
+            .show();
+    }
+
+    private void importMtvFromUri(Uri uri, String transcript, String lang) {
+        String name = queryDisplayName(uri);
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                Toast.makeText(this, "ファイルを開けませんでした", Toast.LENGTH_LONG).show();
+                return;
+            }
+            NeuttsEngine.VoiceEntry e = NeuttsEngine.importMtv(this, in, name, transcript, lang);
+            Toast.makeText(this, "NeuTTS 音色を追加: " + e.shortName, Toast.LENGTH_LONG).show();
+            updateStatus(lastStatus);
+        } catch (Exception e) {
+            Toast.makeText(this, "音色の取り込み失敗: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private String readClipboardText() {
@@ -421,6 +539,8 @@ public class SettingsActivity extends Activity {
 
         if (requestCode == REQ_OPEN_MODEL) {
             importModelFromUri(uri);
+        } else if (requestCode == REQ_OPEN_MTV) {
+            promptMtvImport(uri);
         } else if (requestCode == REQ_OPEN_DICT) {
             try (InputStream in = getContentResolver().openInputStream(uri);
                  ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -487,6 +607,13 @@ public class SettingsActivity extends Activity {
     }
 
     public static class MainPrefsFragment extends PreferenceFragment {
+        private CheckBoxPreference pEnableJa;
+        private CheckBoxPreference pEnableNeutts;
+        private Preference pNeuttsEn;
+        private Preference pNeuttsZh;
+        private Preference pEngineStatus;
+        private Preference pDownloadNeu;
+        private Preference pImportMtv;
         private Preference pVoice;
         private Preference pReader;
         private Preference pManageModels;
@@ -502,6 +629,70 @@ public class SettingsActivity extends Activity {
             super.onCreate(savedInstanceState);
             SettingsActivity act = (SettingsActivity) getActivity();
             PreferenceScreen root = getPreferenceManager().createPreferenceScreen(act);
+
+            PreferenceCategory catEngines = new PreferenceCategory(act);
+            catEngines.setTitle("エンジン");
+            root.addPreference(catEngines);
+
+            pEnableJa = new CheckBoxPreference(act);
+            pEnableJa.setTitle("日本語エンジン (chibi-tts)");
+            pEnableJa.setSummaryOn("有効");
+            pEnableJa.setSummaryOff("無効");
+            pEnableJa.setOnPreferenceChangeListener((p, v) -> {
+                act.prefs().edit().putBoolean(ChibiTtsService.KEY_ENABLE_JA, (Boolean) v).apply();
+                refresh();
+                return true;
+            });
+            catEngines.addPreference(pEnableJa);
+
+            pEnableNeutts = new CheckBoxPreference(act);
+            pEnableNeutts.setTitle("中英文エンジン (NeuTTS)");
+            pEnableNeutts.setSummaryOn("有効");
+            pEnableNeutts.setSummaryOff("無効");
+            pEnableNeutts.setOnPreferenceChangeListener((p, v) -> {
+                act.prefs().edit().putBoolean(NeuttsEngine.KEY_ENABLE_NEUTTS, (Boolean) v).apply();
+                refresh();
+                return true;
+            });
+            catEngines.addPreference(pEnableNeutts);
+
+            pNeuttsEn = new Preference(act);
+            pNeuttsEn.setTitle("既定の話者 (English)");
+            pNeuttsEn.setOnPreferenceClickListener(p -> {
+                act.showNeuttsVoiceDialog("en");
+                return true;
+            });
+            catEngines.addPreference(pNeuttsEn);
+
+            pNeuttsZh = new Preference(act);
+            pNeuttsZh.setTitle("既定の話者 (中文)");
+            pNeuttsZh.setOnPreferenceClickListener(p -> {
+                act.showNeuttsVoiceDialog("zh");
+                return true;
+            });
+            catEngines.addPreference(pNeuttsZh);
+
+            pEngineStatus = new Preference(act);
+            pEngineStatus.setTitle("モデル状態");
+            pEngineStatus.setSelectable(false);
+            catEngines.addPreference(pEngineStatus);
+
+            pDownloadNeu = new Preference(act);
+            pDownloadNeu.setTitle("NeuTTS モデルをダウンロード");
+            pDownloadNeu.setOnPreferenceClickListener(p -> {
+                act.startNeuModelDownload();
+                return true;
+            });
+            catEngines.addPreference(pDownloadNeu);
+
+            pImportMtv = new Preference(act);
+            pImportMtv.setTitle("NeuTTS 音色を追加 (.mtv)");
+            pImportMtv.setSummary("文字起こし付き .mtv 音色を取り込みます");
+            pImportMtv.setOnPreferenceClickListener(p -> {
+                act.openMtvFilePicker();
+                return true;
+            });
+            catEngines.addPreference(pImportMtv);
 
             // --- 音声 ---
             PreferenceCategory catVoice = new PreferenceCategory(act);
@@ -772,6 +963,30 @@ public class SettingsActivity extends Activity {
             if (act == null || pVoice == null) return;
             SharedPreferences p = act.prefs();
 
+            pEnableJa.setChecked(p.getBoolean(ChibiTtsService.KEY_ENABLE_JA, true));
+            pEnableNeutts.setChecked(p.getBoolean(NeuttsEngine.KEY_ENABLE_NEUTTS, true));
+            pNeuttsEn.setSummary(p.getString(NeuttsEngine.KEY_DEFAULT_EN, "arthur"));
+            pNeuttsZh.setSummary(p.getString(NeuttsEngine.KEY_DEFAULT_ZH, "wei"));
+            boolean jaLoaded = p.getBoolean(ChibiTtsService.KEY_STATUS_JA_LOADED, false);
+            boolean ntLoaded = p.getBoolean(ChibiTtsService.KEY_STATUS_NEUTTS_LOADED, false);
+            String reason = p.getString(ChibiTtsService.KEY_STATUS_LAST_RELEASE, "");
+            long updated = p.getLong(ChibiTtsService.KEY_STATUS_UPDATED, 0L);
+            String modelText = NeuttsEngine.isModelPresent(act)
+                ? "NeuTTS モデルあり"
+                : "NeuTTS モデルなし (" + NeuttsEngine.missingReason(act) + ")";
+            String statusText = "日本語: " + (jaLoaded ? "読み込み済み" : "解放済み")
+                + " / 中英文: " + (ntLoaded ? "読み込み済み" : "解放済み")
+                + " / " + modelText;
+            if (!reason.isEmpty() && updated > 0) {
+                statusText += " / 最終解放: " + reason + " " + DateFormat.format("HH:mm:ss", updated);
+            }
+            pEngineStatus.setSummary(statusText);
+            pDownloadNeu.setSummary(NeuttsEngine.isModelPresent(act)
+                ? "取得済み (約 75 MB)"
+                : "未取得: " + NeuttsEngine.missingReason(act));
+            int customVoices = Math.max(0, NeuttsEngine.allVoiceEntries(act).size() - 5);
+            pImportMtv.setSummary("現在 " + customVoices + " 個のカスタム音色");
+
             List<VoiceCatalog.VoiceEntry> entries = act.currentCatalog();
             String savedVoice = p.getString(ChibiTtsService.KEY_DEFAULT_VOICE, ChibiTtsService.VOICE_PREFIX + "mio");
             String voiceLabel = savedVoice;
@@ -922,6 +1137,15 @@ public class SettingsActivity extends Activity {
                 return true;
             });
             catDiag.addPreference(pMode);
+
+            Preference pStop = new Preference(act);
+            pStop.setTitle("停止");
+            pStop.setSummary("再生中の音声を停止します");
+            pStop.setOnPreferenceClickListener(p -> {
+                act.stopSpeaking();
+                return true;
+            });
+            catDiag.addPreference(pStop);
 
             Preference pLong = new Preference(act);
             pLong.setTitle("長文テスト (TTFA 計測)");

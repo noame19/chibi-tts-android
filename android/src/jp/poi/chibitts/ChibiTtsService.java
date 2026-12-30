@@ -29,6 +29,11 @@ public class ChibiTtsService extends TextToSpeechService {
     private static final String TAG = "ChibiTtsService";
     public static final String PREFS_NAME = "chibi_tts_prefs";
     public static final String KEY_DEFAULT_VOICE = "default_voice";
+    public static final String KEY_ENABLE_JA = "enable_ja_engine";
+    public static final String KEY_STATUS_JA_LOADED = "status_ja_loaded";
+    public static final String KEY_STATUS_NEUTTS_LOADED = "status_neutts_loaded";
+    public static final String KEY_STATUS_LAST_RELEASE = "status_last_release";
+    public static final String KEY_STATUS_UPDATED = "status_updated_at";
     public static final String KEY_READER = "reader_engine";
     public static final String READER_LEXIBIT = "lexibit";
     public static final String READER_CHIBI = "chibi";
@@ -57,6 +62,7 @@ public class ChibiTtsService extends TextToSpeechService {
     private static final String LEXIBIT_MODEL_ASSET = "models/lexibit/lexibit-yomi-fast.lbq";
 
     private static final long IDLE_RELEASE_TIMEOUT_MS = 30_000L;
+    private volatile boolean synthesizing = false;
     private final Handler idleHandler = new Handler(Looper.getMainLooper());
     private final Runnable idleReleaseRunnable = () -> {
         if (!synthesizing) {
@@ -65,17 +71,21 @@ public class ChibiTtsService extends TextToSpeechService {
     };
     private volatile boolean initialized = false;
     private volatile boolean lexibitInitialized = false;
-    private volatile boolean synthesizing = false;
     private volatile long loadedCustomDictMtime = -1L;
     private volatile long catalogStamp = -1L;
     private volatile String currentVoice = VOICE_PREFIX + "mio";
     private String[] builtinVoices = new String[] { "yamato", "mio" };
     private List<VoiceCatalog.VoiceEntry> catalog = Collections.emptyList();
     private int sampleRate = 24000;
+    private final NeuttsEngine neutts = new NeuttsEngine();
 
     @Override
     public void onCreate() {
         super.onCreate();
+        servicePrefs().edit()
+            .putBoolean(KEY_STATUS_JA_LOADED, false)
+            .putBoolean(KEY_STATUS_NEUTTS_LOADED, false)
+            .apply();
         refreshCatalogIfChanged();
         Log.i(TAG, "Service created");
     }
@@ -108,6 +118,18 @@ public class ChibiTtsService extends TextToSpeechService {
         super.onLowMemory();
     }
 
+    private SharedPreferences servicePrefs() {
+        return getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE | Context.MODE_MULTI_PROCESS);
+    }
+
+    private boolean chibiEnabled() {
+        return servicePrefs().getBoolean(KEY_ENABLE_JA, true);
+    }
+
+    private boolean neuttsEnabled() {
+        return NeuttsEngine.isEnabled(servicePrefs());
+    }
+
     private void cancelIdleRelease() {
         idleHandler.removeCallbacks(idleReleaseRunnable);
     }
@@ -121,11 +143,18 @@ public class ChibiTtsService extends TextToSpeechService {
         cancelIdleRelease();
         NativeTts.nativeCancel();
         NativeTts.nativeRelease();
+        neutts.release(reason);
         initialized = false;
         lexibitInitialized = false;
         loadedCustomDictMtime = -1L;
         sampleRate = 24000;
-        Log.i(TAG, "Released chibi-tts: reason=" + reason);
+        servicePrefs().edit()
+            .putBoolean(KEY_STATUS_JA_LOADED, false)
+            .putBoolean(KEY_STATUS_NEUTTS_LOADED, false)
+            .putString(KEY_STATUS_LAST_RELEASE, reason)
+            .putLong(KEY_STATUS_UPDATED, System.currentTimeMillis())
+            .apply();
+        Log.i(TAG, "Released engines: reason=" + reason);
     }
 
     private synchronized boolean ensureChibiInitialized() {
@@ -154,9 +183,13 @@ public class ChibiTtsService extends TextToSpeechService {
                 builtinVoices = voices;
             }
             sampleRate = NativeTts.nativeSampleRate();
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            SharedPreferences prefs = servicePrefs();
             currentVoice = prefs.getString(KEY_DEFAULT_VOICE, VOICE_PREFIX + "mio");
             initialized = true;
+            servicePrefs().edit()
+                .putBoolean(KEY_STATUS_JA_LOADED, true)
+                .putLong(KEY_STATUS_UPDATED, System.currentTimeMillis())
+                .apply();
             reloadCustomDictIfChanged();
             refreshCatalogIfChanged();
             Log.i(TAG, "Initialized chibi-tts: sr=" + sampleRate + " totalVoices=" + catalog.size()
@@ -283,6 +316,13 @@ public class ChibiTtsService extends TextToSpeechService {
         }
     }
 
+    private boolean supportsLang(String lang) {
+        String l = NeuttsEngine.normalizeLang(lang);
+        if ("ja".equals(l)) return chibiEnabled();
+        if ("zh".equals(l) || "en".equals(l)) return neuttsEnabled();
+        return false;
+    }
+
     private static boolean isJapanese(String lang) {
         if (lang == null) return false;
         String l = lang.toLowerCase(Locale.ROOT);
@@ -291,17 +331,24 @@ public class ChibiTtsService extends TextToSpeechService {
 
     @Override
     protected int onIsLanguageAvailable(String lang, String country, String variant) {
-        if (!isJapanese(lang)) {
+        String l = NeuttsEngine.normalizeLang(lang);
+        if (!supportsLang(l)) {
             return TextToSpeech.LANG_NOT_SUPPORTED;
+        }
+        if ("ja".equals(l)) {
+            if (country == null || country.isEmpty()) {
+                return TextToSpeech.LANG_AVAILABLE;
+            }
+            String c = country.toUpperCase(Locale.ROOT);
+            if (c.equals("JPN") || c.equals("JP")) {
+                return TextToSpeech.LANG_COUNTRY_AVAILABLE;
+            }
+            return TextToSpeech.LANG_AVAILABLE;
         }
         if (country == null || country.isEmpty()) {
             return TextToSpeech.LANG_AVAILABLE;
         }
-        String c = country.toUpperCase(Locale.ROOT);
-        if (c.equals("JPN") || c.equals("JP")) {
-            return TextToSpeech.LANG_COUNTRY_AVAILABLE;
-        }
-        return TextToSpeech.LANG_AVAILABLE;
+        return TextToSpeech.LANG_COUNTRY_AVAILABLE;
     }
 
     @Override
@@ -328,24 +375,33 @@ public class ChibiTtsService extends TextToSpeechService {
                 Collections.emptySet()
             ));
         }
+        if (neuttsEnabled()) {
+            list.addAll(NeuttsEngine.voices(this));
+        }
         return list;
     }
 
     @Override
     public String onGetDefaultVoiceNameFor(String lang, String country, String variant) {
-        if (!isJapanese(lang)) {
-            return null;
+        String l = NeuttsEngine.normalizeLang(lang);
+        if ("ja".equals(l)) {
+            if (!chibiEnabled()) return null;
+            SharedPreferences prefs = servicePrefs();
+            String saved = prefs.getString(KEY_DEFAULT_VOICE, VOICE_PREFIX + "mio");
+            return findEntry(saved) != null ? saved : (VOICE_PREFIX + "mio");
         }
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String saved = prefs.getString(KEY_DEFAULT_VOICE, VOICE_PREFIX + "mio");
-        return findEntry(saved) != null ? saved : (VOICE_PREFIX + "mio");
+        if (("zh".equals(l) || "en".equals(l)) && neuttsEnabled()) {
+            return NeuttsEngine.defaultVoiceName(this, l, servicePrefs());
+        }
+        return null;
     }
 
     @Override
     public int onIsValidVoiceName(String voiceName) {
         if (voiceName == null) return TextToSpeech.ERROR;
         refreshCatalogIfChanged();
-        return findEntry(voiceName) != null ? TextToSpeech.SUCCESS : TextToSpeech.ERROR;
+        if (findEntry(voiceName) != null) return TextToSpeech.SUCCESS;
+        return NeuttsEngine.isVoiceName(this, voiceName) ? TextToSpeech.SUCCESS : TextToSpeech.ERROR;
     }
 
     @Override
@@ -370,7 +426,7 @@ public class ChibiTtsService extends TextToSpeechService {
     private VoiceCatalog.VoiceEntry resolveEntry(String requestedVoice) {
         VoiceCatalog.VoiceEntry e = findEntry(requestedVoice);
         if (e != null) return e;
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        SharedPreferences prefs = servicePrefs();
         e = findEntry(prefs.getString(KEY_DEFAULT_VOICE, currentVoice));
         if (e != null) return e;
         e = findEntry(VOICE_PREFIX + "mio");
@@ -380,7 +436,9 @@ public class ChibiTtsService extends TextToSpeechService {
 
     @Override
     protected void onStop() {
+        Log.i(TAG, "onStop");
         NativeTts.nativeCancel();
+        NeuttsTts.nativeCancel();
         if (!synthesizing) {
             scheduleIdleRelease();
         }
@@ -391,11 +449,37 @@ public class ChibiTtsService extends TextToSpeechService {
         cancelIdleRelease();
         synthesizing = true;
         try {
-            synthesizeJapanese(request, callback);
+            String lang = NeuttsEngine.normalizeLang(request.getLanguage());
+            if ("ja".equals(lang)) {
+                if (!chibiEnabled()) {
+                    Log.w(TAG, "japanese engine disabled");
+                    callback.error();
+                    return;
+                }
+                synthesizeJapanese(request, callback);
+            } else if ("zh".equals(lang) || "en".equals(lang)) {
+                if (!neuttsEnabled()) {
+                    Log.w(TAG, "neutts engine disabled lang=" + lang);
+                    callback.error();
+                    return;
+                }
+                synthesizeNeutts(request, callback, lang);
+            } else {
+                Log.w(TAG, "unsupported language: " + request.getLanguage());
+                callback.error();
+            }
         } finally {
             synthesizing = false;
             scheduleIdleRelease();
         }
+    }
+
+    private void synthesizeNeutts(SynthesisRequest request, SynthesisCallback callback, String lang) {
+        CharSequence cs = request.getCharSequenceText();
+        String text = cs != null ? cs.toString() : "";
+        float speed = Math.max(0.25f, Math.min(4.0f, request.getSpeechRate() / 100.0f));
+        float pitch = Math.max(0.5f, Math.min(2.0f, request.getPitch() / 100.0f));
+        neutts.synthesize(this, servicePrefs(), text, request.getVoiceName(), lang, speed, pitch, callback);
     }
 
     private void synthesizeJapanese(SynthesisRequest request, SynthesisCallback callback) {
@@ -418,7 +502,7 @@ public class ChibiTtsService extends TextToSpeechService {
         }
 
         reloadCustomDictIfChanged();
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        SharedPreferences prefs = servicePrefs();
         String reader = prefs.getString(KEY_READER, READER_LEXIBIT);
         boolean useLexibit = READER_LEXIBIT.equals(reader) && ensureLexibitInitialized();
         String mode = prefs.getString(KEY_PERF_MODE, MODE_4T_COMMA);
@@ -476,6 +560,7 @@ public class ChibiTtsService extends TextToSpeechService {
             callback.error();
         } else {
             Log.i(TAG, "synth voice=" + entry.voiceName + " reader=" + readerTag + " mode=" + mode
+                + " speed=" + speed + " pitch=" + pitchRatio
                 + " len=" + text.length() + " ttfa=" + firstChunkMs[0] + "ms total=" + totalMs + "ms rc=" + rc);
             callback.done();
         }

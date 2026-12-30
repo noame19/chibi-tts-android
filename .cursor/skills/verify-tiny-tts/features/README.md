@@ -4,8 +4,8 @@ This directory is the maintained source for verifying the user-facing behavior o
 
 ## Baseline preconditions
 
-- An arm64 Android 12 (API 31) device with adb authorized by the user is online, or `ANDROID_SERIAL` names it.
-- `chibi-tts-android.apk` from the `build-apk` workflow is installed (`scripts/verify/control-tiny-tts.sh install <apk>`).
+- The local Waydroid emulator (x86_64, Android 13 / API 33) is online over adb (`adb connect 192.168.240.112:5555`), or `ANDROID_SERIAL` names it.
+- The emulator package `tiny-tts-android-x86_64.apk` from the `build-apk` workflow is installed (`scripts/verify/control-tiny-tts.sh install <apk>`). Only this package is downloaded for verification; `tiny-tts-android-arm64.apk` is for the user's Android 12 phone and is not downloaded unless the user asks.
 - `scripts/verify/control-tiny-tts.sh doctor` prints `drivable=yes`.
 - Artifacts go under `artifacts/verify/<feature-id>/` and survive cleanup.
 - Never drive a device that another run is using; one device per run.
@@ -47,4 +47,5 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 - The multi-engine routing (chibi-tts for Japanese, NeuTTS Mini 1 for Chinese/English) and idle model release described in `docs/specs/tiny-tts-android.md` are not implemented in this commit.
 - The upstream app loads its model when the service is created; do not claim idle release as verified.
-- x86_64 emulators cannot run the APK; only arm64 devices/emulators.
+- The emulator run is Android 13 (API 33); the user's phone is Android 12 (API 31). Emulator evidence does not prove API 31 behavior; record the API level in every artifact.
+- The emulator needs the x86_64 package; the phone needs the arm64 package. Do not install the arm64 package on the emulator.

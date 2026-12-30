@@ -30,8 +30,13 @@ tiny-tts-android/
 ├── third_party/              第三方源码（chibi-runtime、lexibit-runtime）
 ├── neutts/                   （待加）NeuTTS Mini 1 原生引擎与 JNI 桥
 ├── docs/
-│   └── research/             调研记录（安卓 TTS 机制、NeuTTS 集成等）
-└── .github/workflows/        （待加）GitHub Actions 云编译
+│   ├── research/             调研记录（安卓 TTS 机制、NeuTTS 集成等）
+│   └── specs/                规格说明
+├── scripts/verify/           验证驱动脚本（adb 封装）
+├── .cursor/skills/           项目级验证技能（verify-tiny-tts）与功能地图
+├── .scratch/                 按任务隔离的中间产物（不入库）
+│   └── <task-slug>/          某个任务的工单、实验数据、测试记录、中间文档
+└── .github/workflows/        GitHub Actions 云编译
 ```
 
 ## 架构约定
@@ -49,6 +54,7 @@ tiny-tts-android/
 ## 开发约束
 
 - 只用 `arm64-v8a`；`minSdk 28`（Android 9+），`targetSdk 34`；验证机 Android 12。
+- 产物分两个独立包，不合并：`arm64` 给真机，`x86_64` 给本机 Waydroid 模拟器；验证时只下载 x86_64 包。
 - 推理全部离线；除模型下载与音色目录外不联网。
 - 编译走 GitHub Actions；本机不安装 Android SDK/NDK/Rust/JDK，不修改系统文件。
 - 涉及真机的操作（adb install、推送文件等）必须先获得用户授权。
@@ -59,11 +65,23 @@ tiny-tts-android/
 - 不允许在 `onCreate`/`onGetVoices` 等系统频繁调用的路径里做重活。
 - Python 脚本一律使用项目根目录 `.venv/` 内的解释器。
 
+## 任务目录约定
+
+- 每个任务在 `.scratch/<task-slug>/` 下有自己的目录，该任务的所有中间测试、实测数据、日志、截图、实验记录、中间文档都放在这个目录里，不许散落到 `docs/`、仓库根目录或其他位置。
+- 目录名用任务短名，例如当前主任务 `.scratch/tiny-tts-android/`，以后的新任务另起，例如 `.scratch/tiny-tts-speedup/`。
+- 工单放在 `.scratch/<task-slug>/issues/`，编号从 `01` 开始，按依赖顺序。
+- 正式结论沉淀到 `docs/`（规格、调研）后，原始中间数据仍留在 `.scratch/<task-slug>/`。
+- `.scratch/` 不入库（已在 `.gitignore` 中忽略），需要长期保留的数据另存到正式文档。
+- 验证技能的证据目录固定为 `artifacts/verify/<feature-id>/`，同样不入库、清理时不删除。
+
 ## 当前状态
 
 - [x] fork 上游、建立工作目录与约束
 - [x] 调研 Android TTS 引擎生命周期与空闲释放机制（见 `docs/research/`）
+- [x] 规格说明（`docs/specs/`）与任务工单（`.scratch/tiny-tts-android/issues/`）
+- [x] 验证技能（`.cursor/skills/verify-tiny-tts/`）与驱动脚本
+- [x] 云编译工作流与两 ABI 构建脚本（尚未编译成功，模型下载地址待修）
 - [ ] Kotlin 化 Android 层与 Gradle 构建
 - [ ] NeuTTS Mini 1 原生库集成（en/zh）与语种路由
 - [ ] 空闲释放与内存验证
-- [ ] GitHub Actions 云编译出 APK
+- [ ] GitHub Actions 云编译出两个 APK

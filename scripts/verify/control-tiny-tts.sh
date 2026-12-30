@@ -49,8 +49,8 @@ cmd_doctor() {
     echo "not drivable: TTS_SERVICE not registered" >&2
     exit 1
   fi
-  if [ "$api" != "31" ]; then
-    echo "warning: target device is API $api, expected 31 (Android 12)" >&2
+  if [ "$api" != "31" ] && [ "$api" != "33" ]; then
+    echo "warning: target device is API $api, expected 31 (phone) or 33 (waydroid)" >&2
   fi
   echo "drivable=yes"
 }

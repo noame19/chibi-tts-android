@@ -38,4 +38,4 @@ Preconditions:
 - `set-engine` writes a secure setting; cleanup restores the saved original engine.
 - The first synthesis after install initializes the native library and takes longer; wait for `準備完了` before judging latency.
 - `am start` for `CHECK_TTS_DATA` does not print the result extras; verify registration through `doctor` and the settings screen instead.
-- The app is arm64-only; an x86_64 emulator fails at native library load.
+- Install the x86_64 package on the Waydroid emulator and the arm64 package on the phone; the wrong ABI fails at native library load.

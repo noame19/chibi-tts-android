@@ -30,3 +30,4 @@ app/src/main/assets/models/
 app/src/main/jniLibs/
 
 artifacts/
+.scratch/

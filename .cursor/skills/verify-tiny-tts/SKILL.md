@@ -1,6 +1,6 @@
 ---
 name: verify-tiny-tts
-description: Drive and verify tiny-tts-android (Android system TextToSpeechService engine, package jp.poi.chibitts) on a connected Android 12 arm64 device over adb — launch the settings screen, select the system TTS engine, trigger synthesis, and capture evidence.
+description: Drive and verify tiny-tts-android (Android system TextToSpeechService engine, package jp.poi.chibitts) on the local Waydroid x86_64 emulator (Android 13) or an authorized arm64 Android 12 phone over adb — launch the settings screen, select the system TTS engine, trigger synthesis, and capture evidence.
 ---
 
 # Verify tiny-tts-android
@@ -9,21 +9,27 @@ Surface: Android app. Primary surface is the system TTS engine (`jp.poi.chibitts
 
 ## Launch
 
-1. Build the APK in the cloud (this repo is built only on GitHub Actions):
-   - Trigger workflow `build-apk` (`workflow_dispatch` on the fork) and download artifact `chibi-tts-android-apk`.
-   - Or use any already-built `chibi-tts-android.apk` from that workflow.
-2. Install on the connected device:
-   - `scripts/verify/control-tiny-tts.sh install <path-to-apk>`
-3. Make the engine the system default:
+The project builds two separate APKs (one ABI each, never combined):
+
+- `tiny-tts-android-x86_64.apk` — for the local Waydroid emulator (x86_64, Android 13 / API 33). This is the only package verification downloads.
+- `tiny-tts-android-arm64.apk` — for the user's real Android 12 (API 31) arm64 phone. Do not download or install it unless the user asks.
+
+1. Get the emulator APK from the cloud build (`build-apk` workflow artifacts, name `tiny-tts-android-x86_64`). Do not build locally.
+2. Connect the emulator over adb (Waydroid runs on 192.168.240.112:5555; accept the adb authorization dialog inside Waydroid, or place the host key at `~/.local/share/waydroid/data/misc/adb/adb_keys`):
+   - `adb connect 192.168.240.112:5555`
+   - `adb devices` shows the device as `device`.
+3. Install on the emulator:
+   - `scripts/verify/control-tiny-tts.sh install <path-to-x86_64.apk>`
+4. Make the engine the system default:
    - `scripts/verify/control-tiny-tts.sh set-engine`
    - This saves the original default engine to `artifacts/verify/_state/tts_default_synth.orig` for cleanup.
-4. Open the settings screen:
+5. Open the settings screen:
    - `scripts/verify/control-tiny-tts.sh launch`
-5. Ready means: `doctor` prints `drivable=yes` and the settings screen shows the engine status line `準備完了 (24 kHz / int8)` (wait for it; the first launch initializes the native library).
+6. Ready means: `doctor` prints `drivable=yes` and the settings screen shows the engine status line `準備完了 (24 kHz / int8)` (wait for it; the first launch initializes the native library).
 
 Teardown: `scripts/verify/control-tiny-tts.sh cleanup`.
 
-Device requirement: `arm64-v8a` only. An x86_64 emulator cannot run this APK. Use a real Android 12 (API 31) arm64 device with adb authorized by the user, or an arm64 emulator. Only one device may be online, or set `ANDROID_SERIAL`.
+Device requirement: verification runs on the Waydroid emulator (x86_64, API 33). The real phone is arm64 API 31 and uses the separate arm64 package; only use it when the user authorizes adb on it. Only one device may be online, or set `ANDROID_SERIAL`. API 33 vs 31 is a known difference: record the API level in every artifact and do not claim phone-specific behavior from an emulator run.
 
 ## Doctor
 
@@ -31,7 +37,7 @@ Read-only check; run this first whenever anything looks off:
 
 - `scripts/verify/control-tiny-tts.sh doctor`
 
-It reports the serial, API level, installed package version, whether the TTS service is registered, and the current default engine. It exits non-zero when the device is missing, the app is not installed, or the service is not registered.
+It reports the serial, API level, installed package version, whether the TTS service is registered, and the current default engine. It exits non-zero when the device is missing, the app is not installed, or the service is not registered. A warning is expected when the emulator reports API 33 instead of the phone's API 31.
 
 ## Drive
 
@@ -73,4 +79,5 @@ Prefer the visible labels in `features/*.md`; they are stable handles. Avoid raw
 
 - The repo at this commit is the upstream chibi-tts-only app (Japanese); the multi-engine chibi + NeuTTS routing from `docs/specs/tiny-tts-android.md` is not implemented yet. Map and verify what exists now.
 - The upstream app loads its model in the service's `onCreate`; do not claim idle release as verified until that behavior is implemented and observed.
-- A CI build workflow exists but has not been run yet; the first real build must be proven by downloading the artifact and running `doctor`.
+- The CI build workflow and the two-ABI build script are prepared, but a build has not yet been proven end to end; the first real build must be proven by downloading the emulator artifact and running `doctor`.
+- Verification evidence from the Waydroid emulator (Android 13 / API 33) does not prove behavior on the user's Android 12 phone (API 31); the phone package stays untested until the user authorizes adb on it.

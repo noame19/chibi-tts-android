@@ -76,7 +76,7 @@ public class RemoteCatalogFragment extends Fragment {
         root.setPadding(pad, pad, pad, pad);
 
         EditText searchBox = new EditText(ctx);
-        searchBox.setHint("声を検索（例: ナレーター、子供、上司）");
+        searchBox.setHint(R.string.rc_search_hint);
         searchBox.setSingleLine(true);
         searchBox.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -91,9 +91,9 @@ public class RemoteCatalogFragment extends Fragment {
 
         LinearLayout filterRow = new LinearLayout(ctx);
         filterRow.setOrientation(LinearLayout.HORIZONTAL);
-        btnAll = makeFilterButton(ctx, "すべて", FILTER_ALL);
-        btnFemale = makeFilterButton(ctx, "女性", FILTER_FEMALE);
-        btnMale = makeFilterButton(ctx, "男性", FILTER_MALE);
+        btnAll = makeFilterButton(ctx, ctx.getString(R.string.rc_filter_all), FILTER_ALL);
+        btnFemale = makeFilterButton(ctx, ctx.getString(R.string.rc_filter_female), FILTER_FEMALE);
+        btnMale = makeFilterButton(ctx, ctx.getString(R.string.rc_filter_male), FILTER_MALE);
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         filterRow.addView(btnAll, fp);
         filterRow.addView(btnFemale, fp);
@@ -111,14 +111,14 @@ public class RemoteCatalogFragment extends Fragment {
         statusRow.addView(loadingBar);
 
         statusView = new TextView(ctx);
-        statusView.setText("カタログを取得中...");
+        statusView.setText(R.string.rc_status_loading_local);
         statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         statusView.setPadding(Math.round(6 * d), 0, 0, 0);
         statusRow.addView(statusView, new LinearLayout.LayoutParams(
             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         Button btnReload = new Button(ctx, null, android.R.attr.buttonStyleSmall);
-        btnReload.setText("再読込");
+        btnReload.setText(R.string.common_reload);
         btnReload.setOnClickListener(v -> loadCatalog());
         statusRow.addView(btnReload);
 
@@ -166,10 +166,10 @@ public class RemoteCatalogFragment extends Fragment {
         Activity act = getActivity();
         if (act == null) return;
         loadingBar.setVisibility(View.VISIBLE);
-        statusView.setText("GitHub からカタログを取得中...");
+        statusView.setText(R.string.rc_status_loading_github);
         netExec.execute(() -> {
             try {
-                List<RemoteVoiceCatalog.RemoteVoice> fetched = RemoteVoiceCatalog.fetchCatalog();
+                List<RemoteVoiceCatalog.RemoteVoice> fetched = RemoteVoiceCatalog.fetchCatalog(act);
                 Set<String> installed = RemoteVoiceCatalog.collectInstalledVoiceIds(act);
                 act.runOnUiThread(() -> {
                     if (!isAdded()) return;
@@ -183,8 +183,8 @@ public class RemoteCatalogFragment extends Fragment {
                 act.runOnUiThread(() -> {
                     if (!isAdded()) return;
                     loadingBar.setVisibility(View.GONE);
-                    statusView.setText("取得失敗: " + e.getMessage());
-                    Toast.makeText(act, "カタログの取得に失敗しました: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    statusView.setText(act.getString(R.string.rc_status_fetch_failed, e.getMessage()));
+                    Toast.makeText(act, act.getString(R.string.rc_toast_catalog_failed, e.getMessage()), Toast.LENGTH_LONG).show();
                 });
             }
         });
@@ -199,7 +199,7 @@ public class RemoteCatalogFragment extends Fragment {
             filteredVoices.add(rv);
         }
         if (statusView != null && loadingBar.getVisibility() != View.VISIBLE) {
-            statusView.setText("NovelSpeaker-VoiceCatalog: " + filteredVoices.size() + " / " + allVoices.size() + " 声");
+            statusView.setText(getString(R.string.rc_status_count, filteredVoices.size(), allVoices.size()));
         }
         if (adapter != null) {
             adapter.notifyDataSetChanged();
@@ -233,7 +233,7 @@ public class RemoteCatalogFragment extends Fragment {
                         loadingPreviewId = null;
                         adapter.notifyDataSetChanged();
                     }
-                    Toast.makeText(act, "試聴の取得に失敗: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(act, act.getString(R.string.rc_toast_preview_fetch_failed, e.getMessage()), Toast.LENGTH_SHORT).show();
                 });
             }
         });
@@ -253,7 +253,7 @@ public class RemoteCatalogFragment extends Fragment {
             mp.setOnCompletionListener(p -> stopPreview());
             mp.setOnErrorListener((p, what, extra) -> {
                 stopPreview();
-                Toast.makeText(act, "試聴の再生に失敗しました", Toast.LENGTH_SHORT).show();
+                Toast.makeText(act, R.string.rc_toast_preview_play_failed, Toast.LENGTH_SHORT).show();
                 return true;
             });
             mp.prepare();
@@ -263,7 +263,7 @@ public class RemoteCatalogFragment extends Fragment {
             adapter.notifyDataSetChanged();
         } catch (Exception e) {
             stopPreview();
-            Toast.makeText(act, "試聴の再生に失敗: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(act, act.getString(R.string.rc_toast_preview_play_error, e.getMessage()), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -292,22 +292,21 @@ public class RemoteCatalogFragment extends Fragment {
         Activity act = getActivity();
         if (act == null) return;
         if (downloadingId != null) {
-            Toast.makeText(act, "別のモデルをダウンロード中です", Toast.LENGTH_SHORT).show();
+            Toast.makeText(act, R.string.rc_toast_other_downloading, Toast.LENGTH_SHORT).show();
             return;
         }
         boolean installed = RemoteVoiceCatalog.isInstalled(act, rv, installedVoiceIds);
         double mb = rv.bytes / (1024.0 * 1024.0);
-        String msg = String.format(Locale.US,
-            "%s\nサイズ: %.1f MB (int4 GGUF)\n保存名: %s\nライセンス: Apache-2.0%s",
+        String msg = String.format(Locale.US, act.getString(R.string.rc_download_message),
             rv.name, mb, rv.localFileName(),
-            installed ? "\n\n※すでに導入済みです。上書き再ダウンロードしますか？" : "");
+            installed ? act.getString(R.string.rc_download_message_installed) : "");
 
         new AlertDialog.Builder(act)
-            .setTitle(installed ? "モデルを再ダウンロード" : "音声モデルをダウンロード")
+            .setTitle(installed ? R.string.rc_title_redownload : R.string.rc_title_download_model)
             .setMessage(msg)
-            .setPositiveButton("ダウンロード", (d, w) -> startDownload(rv))
-            .setNeutralButton("試聴", (d, w) -> togglePreview(rv))
-            .setNegativeButton("キャンセル", null)
+            .setPositiveButton(R.string.common_download, (d, w) -> startDownload(rv))
+            .setNeutralButton(R.string.common_preview, (d, w) -> togglePreview(rv))
+            .setNegativeButton(R.string.common_cancel, null)
             .show();
     }
 
@@ -340,7 +339,7 @@ public class RemoteCatalogFragment extends Fragment {
                         SettingsActivity sa = (SettingsActivity) act;
                         sa.updateStatus(sa.getLastStatus());
                     }
-                    Toast.makeText(act, "追加しました: " + savedName, Toast.LENGTH_LONG).show();
+                    Toast.makeText(act, act.getString(R.string.rc_toast_added, savedName), Toast.LENGTH_LONG).show();
                 });
             } catch (Exception e) {
                 act.runOnUiThread(() -> {
@@ -348,7 +347,7 @@ public class RemoteCatalogFragment extends Fragment {
                     downloadingId = null;
                     downloadPercent = -1;
                     adapter.notifyDataSetChanged();
-                    Toast.makeText(act, "ダウンロード失敗: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(act, act.getString(R.string.rc_toast_download_failed, e.getMessage()), Toast.LENGTH_LONG).show();
                 });
             }
         });
@@ -443,16 +442,16 @@ public class RemoteCatalogFragment extends Fragment {
 
             h.title.setText(rv.name);
             double mb = rv.bytes / (1024.0 * 1024.0);
-            h.sub.setText(String.format(Locale.US, "%.1f MB%s", mb, installed ? " ・ 導入済" : ""));
+            h.sub.setText(String.format(Locale.US, installed ? ctx.getString(R.string.rc_row_size_installed) : ctx.getString(R.string.rc_row_size), mb));
 
             if (isLoadingPrev) {
                 h.btnPreview.setText("...");
                 h.btnPreview.setEnabled(false);
             } else if (isPlaying) {
-                h.btnPreview.setText("停止");
+                h.btnPreview.setText(R.string.common_stop);
                 h.btnPreview.setEnabled(true);
             } else {
-                h.btnPreview.setText("試聴");
+                h.btnPreview.setText(R.string.common_preview);
                 h.btnPreview.setEnabled(rv.referenceWav != null && !rv.referenceWav.isEmpty());
             }
             h.btnPreview.setOnClickListener(v -> togglePreview(rv));
@@ -461,10 +460,10 @@ public class RemoteCatalogFragment extends Fragment {
                 h.btnDownload.setText(downloadPercent >= 0 ? (downloadPercent + "%") : "...");
                 h.btnDownload.setEnabled(false);
             } else if (installed) {
-                h.btnDownload.setText("導入済");
+                h.btnDownload.setText(R.string.rc_btn_installed);
                 h.btnDownload.setEnabled(downloadingId == null);
             } else {
-                h.btnDownload.setText("追加");
+                h.btnDownload.setText(R.string.rc_btn_add);
                 h.btnDownload.setEnabled(downloadingId == null);
             }
             h.btnDownload.setOnClickListener(v -> confirmAndDownload(rv));

@@ -46,38 +46,13 @@ public class SettingsActivity extends Activity {
     private static final int REQ_OPEN_MTV = 1003;
     private static final String KEY_TEST_TEXT = "last_test_text";
 
-    private static final String VOICE_PREVIEW_SAMPLE =
-        "こんにちは。今日はいい天気ですね。";
-    private static final String SHORT_SAMPLE =
-        "今日はいい天気ですね。ちびティーティーエスで読み上げています。";
-    private static final String LONG_SAMPLE =
-        "今日の東京の天気は朝からよく晴れていて、午後からは少し風が強くなる見込みなので、上着を持って出かけると安心です。";
-
-    private static final String[] PITCH_RANGE_LABELS = { "0.70 (抑えめ)", "0.85", "1.00 (既定)", "1.15", "1.30 (強め)" };
     private static final float[] PITCH_RANGE_VALUES = { 0.7f, 0.85f, 1.0f, 1.15f, 1.3f };
-
-    private static final String[] SENTENCE_PAUSE_LABELS = { "80 ms (短め)", "120 ms", "167 ms (既定)", "250 ms", "350 ms (長め)" };
     private static final int[] SENTENCE_PAUSE_VALUES = { 80, 120, 167, 250, 350 };
-
-    private static final String[] COMMA_PAUSE_LABELS = { "0 ms (なし)", "30 ms", "50 ms (既定)", "80 ms", "120 ms (長め)" };
     private static final int[] COMMA_PAUSE_VALUES = { 0, 30, 50, 80, 120 };
-
-    private static final String[] GAIN_LABELS = { "0.80x", "1.00x (既定)", "1.25x", "1.50x", "1.80x" };
     private static final float[] GAIN_VALUES = { 0.8f, 1.0f, 1.25f, 1.5f, 1.8f };
-
-    private static final String[] READER_LABELS = {
-        "LexiBit-Yomi (高速・高精度・既定)",
-        "chibi-yomi (従来)"
-    };
     private static final String[] READER_VALUES = {
         ChibiTtsService.READER_LEXIBIT,
         ChibiTtsService.READER_CHIBI
-    };
-
-    private static final String[] MODE_LABELS = {
-        "A: 1スレッド (句点のみ)",
-        "B: 4スレッド (句点のみ)",
-        "C: 4スレッド＋長文読点分割 (既定)"
     };
     private static final String[] MODE_VALUES = {
         ChibiTtsService.MODE_1T,
@@ -88,7 +63,7 @@ public class SettingsActivity extends Activity {
     private TextToSpeech tts;
     private volatile boolean ttsReady = false;
     private volatile long speakStartNs = 0L;
-    private volatile String lastStatus = "初期化中...";
+    private volatile String lastStatus;
     private volatile boolean modelDownloading = false;
 
     @Override
@@ -102,6 +77,7 @@ public class SettingsActivity extends Activity {
                 .commit();
         }
 
+        lastStatus = getString(R.string.settings_status_initializing);
         getFragmentManager().addOnBackStackChangedListener(this::updateActionBar);
         updateActionBar();
 
@@ -112,18 +88,18 @@ public class SettingsActivity extends Activity {
                     @Override
                     public void onStart(String utteranceId) {
                         long ms = (System.nanoTime() - speakStartNs) / 1_000_000L;
-                        updateStatus("発声開始 (" + utteranceId + "): " + ms + " ms");
+                        updateStatus(getString(R.string.settings_status_started, utteranceId, ms));
                     }
 
                     @Override
                     public void onDone(String utteranceId) {
                         long ms = (System.nanoTime() - speakStartNs) / 1_000_000L;
-                        updateStatus("完了 (" + utteranceId + "): 計 " + ms + " ms");
+                        updateStatus(getString(R.string.settings_status_done, utteranceId, ms));
                     }
 
                     @Override
                     public void onError(String utteranceId) {
-                        updateStatus("エラー (" + utteranceId + ")");
+                        updateStatus(getString(R.string.settings_status_error, utteranceId));
                     }
                 });
                 ttsReady = true;
@@ -135,9 +111,9 @@ public class SettingsActivity extends Activity {
                     }
                     Log.i("ChibiTtsSettings", "voices=" + sb);
                 }
-                updateStatus("準備完了 (24 kHz / int8)");
+                updateStatus(getString(R.string.settings_status_ready));
             } else {
-                updateStatus("初期化失敗 (" + status + ")");
+                updateStatus(getString(R.string.settings_status_init_failed, status));
             }
         }), getPackageName());
     }
@@ -153,11 +129,11 @@ public class SettingsActivity extends Activity {
         } else {
             String tag = getFragmentManager().getBackStackEntryAt(count - 1).getName();
             if ("models".equals(tag)) {
-                ab.setTitle("追加済みモデル");
+                ab.setTitle(getString(R.string.settings_title_models));
             } else if ("remote_catalog".equals(tag)) {
-                ab.setTitle("音声カタログ (GitHub)");
+                ab.setTitle(getString(R.string.settings_title_remote_catalog));
             } else {
-                ab.setTitle("デバッグ");
+                ab.setTitle(getString(R.string.settings_title_debug));
             }
         }
     }
@@ -173,6 +149,20 @@ public class SettingsActivity extends Activity {
 
     SharedPreferences prefs() {
         return getSharedPreferences(ChibiTtsService.PREFS_NAME, Context.MODE_PRIVATE | Context.MODE_MULTI_PROCESS);
+    }
+
+    String[] labels(int resId) {
+        return getResources().getStringArray(resId);
+    }
+
+    String releaseReasonLabel(String reason) {
+        if (reason == null) return "";
+        if ("idle-timeout".equals(reason)) return getString(R.string.release_reason_idle);
+        if ("unbind".equals(reason)) return getString(R.string.release_reason_unbind);
+        if (reason.startsWith("trim-memory")) return getString(R.string.release_reason_trim);
+        if ("low-memory".equals(reason)) return getString(R.string.release_reason_low_memory);
+        if ("destroy".equals(reason)) return getString(R.string.release_reason_destroy);
+        return reason;
     }
 
     void updateStatus(String msg) {
@@ -228,11 +218,11 @@ public class SettingsActivity extends Activity {
 
     void speakTextWithVoice(String text, String tag, String voiceName) {
         if (!ttsReady || tts == null) {
-            Toast.makeText(this, "エンジン初期化中です", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.settings_toast_engine_init), Toast.LENGTH_SHORT).show();
             return;
         }
         if (text == null || text.trim().isEmpty()) {
-            Toast.makeText(this, "テキストが空です", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.settings_toast_text_empty), Toast.LENGTH_SHORT).show();
             return;
         }
         if (voiceName != null && tts.getVoices() != null) {
@@ -244,7 +234,7 @@ public class SettingsActivity extends Activity {
             }
         }
         speakStartNs = System.nanoTime();
-        updateStatus("合成中 (" + tag + ")...");
+        updateStatus(getString(R.string.settings_status_synthesizing, tag));
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, tag);
     }
 
@@ -255,7 +245,7 @@ public class SettingsActivity extends Activity {
     }
 
     void speakSample(boolean longText) {
-        speakText(longText ? LONG_SAMPLE : SHORT_SAMPLE, longText ? "long" : "sample");
+        speakText(getString(longText ? R.string.sample_long : R.string.sample_short), longText ? "long" : "sample");
     }
 
     void showCustomTextDialog() {
@@ -263,27 +253,27 @@ public class SettingsActivity extends Activity {
         edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         edit.setMinLines(3);
         edit.setMaxLines(6);
-        edit.setHint("読み上げたいテキストを入力または貼付");
-        String prev = prefs().getString(KEY_TEST_TEXT, SHORT_SAMPLE);
+        edit.setHint(getString(R.string.settings_custom_text_hint));
+        String prev = prefs().getString(KEY_TEST_TEXT, getString(R.string.sample_short));
         edit.setText(prev);
         edit.setSelection(edit.getText().length());
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("任意テキストを再生")
+            .setTitle(getString(R.string.settings_custom_text_title))
             .setView(edit)
-            .setPositiveButton("再生", (d, which) -> {
+            .setPositiveButton(getString(R.string.common_play), (d, which) -> {
                 String txt = edit.getText().toString();
                 prefs().edit().putString(KEY_TEST_TEXT, txt).apply();
                 speakText(txt, "custom");
             })
-            .setNeutralButton("貼付", null)
-            .setNegativeButton("閉じる", null)
+            .setNeutralButton(getString(R.string.common_paste), null)
+            .setNegativeButton(getString(R.string.common_close), null)
             .create();
 
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             String clip = readClipboardText();
             if (clip == null || clip.isEmpty()) {
-                Toast.makeText(this, "クリップボードが空です", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.settings_toast_clipboard_empty), Toast.LENGTH_SHORT).show();
             } else {
                 edit.setText(clip);
                 edit.setSelection(edit.getText().length());
@@ -298,18 +288,18 @@ public class SettingsActivity extends Activity {
             if (lang.equals(e.language)) entries.add(e);
         }
         if (entries.isEmpty()) {
-            Toast.makeText(this, "音色がありません", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.settings_toast_no_voices), Toast.LENGTH_SHORT).show();
             return;
         }
         final String key = "en".equals(lang) ? NeuttsEngine.KEY_DEFAULT_EN : NeuttsEngine.KEY_DEFAULT_ZH;
         final String sample = "en".equals(lang)
-            ? "Hello. This is the English voice preview."
-            : "你好，这是中文语音试听。";
+            ? getString(R.string.settings_neutts_preview_en)
+            : getString(R.string.settings_neutts_preview_zh);
         String[] labels = new String[entries.size()];
         for (int i = 0; i < entries.size(); i++) {
             String sn = entries.get(i).shortName;
-            labels[i] = sn + ("en".equals(lang) ? " (English)" : " (中文)")
-                + (sn.startsWith("custom-") ? " [カスタム]" : "");
+            labels[i] = sn + ("en".equals(lang) ? getString(R.string.settings_neutts_lang_en_suffix) : getString(R.string.settings_neutts_lang_zh_suffix))
+                + (sn.startsWith("custom-") ? getString(R.string.settings_custom_voice_suffix) : "");
         }
         String cur = prefs().getString(key, entries.get(0).shortName);
         int checked = 0;
@@ -321,17 +311,17 @@ public class SettingsActivity extends Activity {
         }
         final int[] selected = new int[] { checked };
         AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("en".equals(lang) ? "既定の話者 (English)" : "既定の話者 (中文)")
+            .setTitle("en".equals(lang) ? getString(R.string.settings_neutts_en_title) : getString(R.string.settings_neutts_zh_title))
             .setSingleChoiceItems(labels, checked, (d, which) -> {
                 selected[0] = which;
                 speakTextWithVoice(sample, "preview-" + lang, entries.get(which).voiceName);
             })
-            .setPositiveButton("決定", (d, w) -> {
+            .setPositiveButton(R.string.common_decide, (d, w) -> {
                 prefs().edit().putString(key, entries.get(selected[0]).shortName).apply();
                 updateStatus(lastStatus);
             })
-            .setNeutralButton("試聴", null)
-            .setNegativeButton("キャンセル", (d, w) -> stopSpeaking())
+            .setNeutralButton(R.string.common_preview, null)
+            .setNegativeButton(getString(R.string.common_cancel), (d, w) -> stopSpeaking())
             .setOnCancelListener(d -> stopSpeaking())
             .create();
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
@@ -342,30 +332,30 @@ public class SettingsActivity extends Activity {
 
     void startNeuModelDownload() {
         if (modelDownloading) {
-            Toast.makeText(this, "ダウンロード中です", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.settings_toast_downloading), Toast.LENGTH_SHORT).show();
             return;
         }
         modelDownloading = true;
         long startNs = System.nanoTime();
-        updateStatus("NeuTTS モデルをダウンロード中...");
+        updateStatus(getString(R.string.settings_status_downloading_neutts));
         new Thread(() -> {
             try {
                 NeuttsEngine.downloadModels(this, (stage, done, total) -> {
                     int pct = total > 0 ? (int)(done * 100 / total) : 0;
-                    updateStatus("NeuTTS モデル (" + stage + "): " + pct + "%");
+                    updateStatus(getString(R.string.settings_status_downloading_progress, stage, pct));
                 });
                 long ms = (System.nanoTime() - startNs) / 1_000_000L;
                 Log.i("ChibiTtsSettings", "neu model download done in " + ms + "ms");
                 runOnUiThread(() -> {
                     modelDownloading = false;
-                    Toast.makeText(this, "NeuTTS モデルをダウンロードしました (" + ms + " ms)", Toast.LENGTH_LONG).show();
-                    updateStatus("NeuTTS モデル取得完了 (" + ms + " ms)");
+                    Toast.makeText(this, getString(R.string.settings_toast_neutts_downloaded, ms), Toast.LENGTH_LONG).show();
+                    updateStatus(getString(R.string.settings_status_neutts_download_done, ms));
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     modelDownloading = false;
-                    Toast.makeText(this, "NeuTTS ダウンロード失敗: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                    updateStatus("NeuTTS ダウンロード失敗: " + e.getMessage());
+                    Toast.makeText(this, getString(R.string.settings_toast_neutts_download_failed, e.getMessage()), Toast.LENGTH_LONG).show();
+                    updateStatus(getString(R.string.settings_status_neutts_download_failed, e.getMessage()));
                 });
             }
         }, "neutts-download").start();
@@ -384,18 +374,18 @@ public class SettingsActivity extends Activity {
         int pad = (int)(16 * getResources().getDisplayMetrics().density);
         layout.setPadding(pad, pad, pad, pad);
         EditText transcript = new EditText(this);
-        transcript.setHint("音色ファイルの発話内容（文字起こし）");
+        transcript.setHint(getString(R.string.settings_mtv_transcript_hint));
         transcript.setSingleLine(false);
         layout.addView(transcript);
         EditText lang = new EditText(this);
-        lang.setHint("言語コード (en / zh)");
+        lang.setHint(getString(R.string.settings_mtv_lang_hint));
         lang.setText("en");
         layout.addView(lang);
         new AlertDialog.Builder(this)
-            .setTitle("NeuTTS 音色を取り込む (.mtv)")
+            .setTitle(getString(R.string.settings_mtv_import_title))
             .setView(layout)
-            .setPositiveButton("取り込む", (d, w) -> importMtvFromUri(uri, transcript.getText().toString(), lang.getText().toString().trim()))
-            .setNegativeButton("キャンセル", null)
+            .setPositiveButton(getString(R.string.settings_mtv_import_positive), (d, w) -> importMtvFromUri(uri, transcript.getText().toString(), lang.getText().toString().trim()))
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show();
     }
 
@@ -403,14 +393,14 @@ public class SettingsActivity extends Activity {
         String name = queryDisplayName(uri);
         try (InputStream in = getContentResolver().openInputStream(uri)) {
             if (in == null) {
-                Toast.makeText(this, "ファイルを開けませんでした", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.settings_toast_file_open_failed), Toast.LENGTH_LONG).show();
                 return;
             }
             NeuttsEngine.VoiceEntry e = NeuttsEngine.importMtv(this, in, name, transcript, lang);
-            Toast.makeText(this, "NeuTTS 音色を追加: " + e.shortName, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.settings_toast_mtv_added, e.shortName), Toast.LENGTH_LONG).show();
             updateStatus(lastStatus);
         } catch (Exception e) {
-            Toast.makeText(this, "音色の取り込み失敗: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.settings_toast_mtv_failed, e.getMessage()), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -440,7 +430,7 @@ public class SettingsActivity extends Activity {
     void importDictFromClipboard() {
         String text = readClipboardText();
         if (text == null || text.isEmpty()) {
-            Toast.makeText(this, "クリップボードが空です", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.settings_toast_clipboard_empty), Toast.LENGTH_SHORT).show();
             return;
         }
         saveCustomDict(text);
@@ -454,32 +444,32 @@ public class SettingsActivity extends Activity {
             checked[i] = current.contains(target.voices[i]);
         }
         new AlertDialog.Builder(this)
-            .setTitle(fname + " の使用話者")
+            .setTitle(getString(R.string.settings_models_voices_title, fname))
             .setMultiChoiceItems(target.voices, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
-            .setPositiveButton("保存", (d, w) -> {
+            .setPositiveButton(getString(R.string.common_save), (d, w) -> {
                 Set<String> next = new HashSet<>();
                 for (int i = 0; i < target.voices.length; i++) {
                     if (checked[i]) next.add(target.voices[i]);
                 }
                 VoiceCatalog.setEnabledVoices(this, fname, next);
-                Toast.makeText(this, fname + ": " + next.size() + " 話者を有効化", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.settings_toast_voices_enabled, fname, next.size()), Toast.LENGTH_SHORT).show();
                 updateStatus(lastStatus);
             })
-            .setNeutralButton("モデル削除", (d, w) -> new AlertDialog.Builder(this)
-                .setTitle("モデルを削除")
-                .setMessage(fname + " を削除しますか？")
-                .setPositiveButton("削除", (d2, w2) -> {
+            .setNeutralButton(getString(R.string.settings_delete_model), (d, w) -> new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.settings_delete_model_title))
+                .setMessage(getString(R.string.settings_delete_model_message, fname))
+                .setPositiveButton(getString(R.string.common_delete), (d2, w2) -> {
                     if (target.file.delete()) {
                         VoiceCatalog.clearModelPrefs(this, fname);
-                        Toast.makeText(this, "削除しました: " + fname, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.settings_toast_model_deleted, fname), Toast.LENGTH_SHORT).show();
                     } else {
-                        Toast.makeText(this, "削除に失敗しました", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.settings_toast_delete_failed), Toast.LENGTH_SHORT).show();
                     }
                     updateStatus(lastStatus);
                 })
-                .setNegativeButton("キャンセル", null)
+                .setNegativeButton(getString(R.string.common_cancel), null)
                 .show())
-            .setNegativeButton("キャンセル", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show();
     }
 
@@ -500,7 +490,7 @@ public class SettingsActivity extends Activity {
     private void importModelFromUri(Uri uri) {
         File dir = VoiceCatalog.modelsDir(this);
         if (!dir.exists() && !dir.mkdirs()) {
-            Toast.makeText(this, "保存先フォルダを作成できませんでした", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.settings_toast_mkdir_failed), Toast.LENGTH_LONG).show();
             return;
         }
         String rawName = queryDisplayName(uri).replaceAll("[/\\\\]", "_");
@@ -512,7 +502,7 @@ public class SettingsActivity extends Activity {
         try (InputStream in = getContentResolver().openInputStream(uri);
              FileOutputStream out = new FileOutputStream(tmp)) {
             if (in == null) {
-                Toast.makeText(this, "ファイルを開けませんでした", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.settings_toast_file_open_failed), Toast.LENGTH_LONG).show();
                 return;
             }
             byte[] buf = new byte[65536];
@@ -522,14 +512,14 @@ public class SettingsActivity extends Activity {
             }
         } catch (Exception e) {
             tmp.delete();
-            Toast.makeText(this, "モデル読込エラー: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.settings_toast_model_read_error, e.getMessage()), Toast.LENGTH_LONG).show();
             return;
         }
 
         String[] voices = NativeTts.nativeInspectTtsFile(tmp.getAbsolutePath());
         if (voices == null || voices.length == 0) {
             tmp.delete();
-            Toast.makeText(this, "有効な chibi-tts GGUF ファイルではありません", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.settings_toast_invalid_gguf), Toast.LENGTH_LONG).show();
             return;
         }
         if (dst.exists()) {
@@ -537,13 +527,13 @@ public class SettingsActivity extends Activity {
         }
         if (!tmp.renameTo(dst)) {
             tmp.delete();
-            Toast.makeText(this, "モデルの保存に失敗しました", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.settings_toast_model_save_failed), Toast.LENGTH_LONG).show();
             return;
         }
         Set<String> defEnabled = VoiceCatalog.defaultEnabledVoices(voices, new String[] { "yamato", "mio" });
         VoiceCatalog.setEnabledVoices(this, rawName, defEnabled);
         Toast.makeText(this,
-            "追加しました: " + rawName + " (有効: " + String.join(", ", defEnabled) + ")",
+            getString(R.string.settings_toast_model_added, rawName, String.join(", ", defEnabled)),
             Toast.LENGTH_LONG).show();
         updateStatus(lastStatus);
     }
@@ -570,7 +560,7 @@ public class SettingsActivity extends Activity {
                 }
                 saveCustomDict(out.toString(StandardCharsets.UTF_8.name()));
             } catch (Exception e) {
-                Toast.makeText(this, "辞書読込エラー: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.settings_toast_dict_read_error, e.getMessage()), Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -583,17 +573,17 @@ public class SettingsActivity extends Activity {
                     dst.delete();
                 }
                 NativeTts.nativeSetCustomDict("");
-                Toast.makeText(this, "カスタム辞書をクリアしました", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.settings_toast_dict_cleared), Toast.LENGTH_SHORT).show();
             } else {
                 try (FileOutputStream out = new FileOutputStream(dst)) {
                     out.write(tsv.getBytes(StandardCharsets.UTF_8));
                 }
                 int count = NativeTts.nativeSetCustomDict(tsv);
-                Toast.makeText(this, "カスタム辞書を更新 (" + Math.max(count, 0) + " 語)", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.settings_toast_dict_updated, Math.max(count, 0)), Toast.LENGTH_SHORT).show();
             }
             updateStatus(lastStatus);
         } catch (Exception e) {
-            Toast.makeText(this, "辞書保存エラー: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.settings_toast_dict_save_error, e.getMessage()), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -649,13 +639,13 @@ public class SettingsActivity extends Activity {
             PreferenceScreen root = getPreferenceManager().createPreferenceScreen(act);
 
             PreferenceCategory catEngines = new PreferenceCategory(act);
-            catEngines.setTitle("エンジン");
+            catEngines.setTitle(R.string.settings_cat_engines);
             root.addPreference(catEngines);
 
             pEnableJa = new CheckBoxPreference(act);
-            pEnableJa.setTitle("日本語エンジン (chibi-tts)");
-            pEnableJa.setSummaryOn("有効");
-            pEnableJa.setSummaryOff("無効");
+            pEnableJa.setTitle(R.string.settings_enable_ja_title);
+            pEnableJa.setSummaryOn(R.string.settings_summary_on);
+            pEnableJa.setSummaryOff(R.string.settings_summary_off);
             pEnableJa.setOnPreferenceChangeListener((p, v) -> {
                 act.prefs().edit().putBoolean(ChibiTtsService.KEY_ENABLE_JA, (Boolean) v).apply();
                 refresh();
@@ -664,9 +654,9 @@ public class SettingsActivity extends Activity {
             catEngines.addPreference(pEnableJa);
 
             pEnableNeutts = new CheckBoxPreference(act);
-            pEnableNeutts.setTitle("中英文エンジン (NeuTTS)");
-            pEnableNeutts.setSummaryOn("有効");
-            pEnableNeutts.setSummaryOff("無効");
+            pEnableNeutts.setTitle(R.string.settings_enable_neutts_title);
+            pEnableNeutts.setSummaryOn(R.string.settings_summary_on);
+            pEnableNeutts.setSummaryOff(R.string.settings_summary_off);
             pEnableNeutts.setOnPreferenceChangeListener((p, v) -> {
                 act.prefs().edit().putBoolean(NeuttsEngine.KEY_ENABLE_NEUTTS, (Boolean) v).apply();
                 refresh();
@@ -675,7 +665,7 @@ public class SettingsActivity extends Activity {
             catEngines.addPreference(pEnableNeutts);
 
             pNeuttsEn = new Preference(act);
-            pNeuttsEn.setTitle("既定の話者 (English)");
+            pNeuttsEn.setTitle(R.string.settings_pref_neutts_en);
             pNeuttsEn.setOnPreferenceClickListener(p -> {
                 act.showNeuttsVoiceDialog("en");
                 return true;
@@ -683,7 +673,7 @@ public class SettingsActivity extends Activity {
             catEngines.addPreference(pNeuttsEn);
 
             pNeuttsZh = new Preference(act);
-            pNeuttsZh.setTitle("既定の話者 (中文)");
+            pNeuttsZh.setTitle(R.string.settings_pref_neutts_zh);
             pNeuttsZh.setOnPreferenceClickListener(p -> {
                 act.showNeuttsVoiceDialog("zh");
                 return true;
@@ -691,12 +681,12 @@ public class SettingsActivity extends Activity {
             catEngines.addPreference(pNeuttsZh);
 
             pEngineStatus = new Preference(act);
-            pEngineStatus.setTitle("モデル状態");
+            pEngineStatus.setTitle(R.string.settings_pref_engine_status);
             pEngineStatus.setSelectable(false);
             catEngines.addPreference(pEngineStatus);
 
             pDownloadNeu = new Preference(act);
-            pDownloadNeu.setTitle("NeuTTS モデルをダウンロード");
+            pDownloadNeu.setTitle(R.string.settings_pref_download_neutts);
             pDownloadNeu.setOnPreferenceClickListener(p -> {
                 act.startNeuModelDownload();
                 return true;
@@ -704,21 +694,20 @@ public class SettingsActivity extends Activity {
             catEngines.addPreference(pDownloadNeu);
 
             pImportMtv = new Preference(act);
-            pImportMtv.setTitle("NeuTTS 音色を追加 (.mtv)");
-            pImportMtv.setSummary("文字起こし付き .mtv 音色を取り込みます");
+            pImportMtv.setTitle(R.string.settings_pref_import_mtv);
+            pImportMtv.setSummary(R.string.settings_pref_import_mtv_summary);
             pImportMtv.setOnPreferenceClickListener(p -> {
                 act.openMtvFilePicker();
                 return true;
             });
             catEngines.addPreference(pImportMtv);
 
-            // --- 音声 ---
             PreferenceCategory catVoice = new PreferenceCategory(act);
-            catVoice.setTitle("音声");
+            catVoice.setTitle(R.string.settings_cat_voice);
             root.addPreference(catVoice);
 
             pVoice = new Preference(act);
-            pVoice.setTitle("既定の話者");
+            pVoice.setTitle(R.string.settings_pref_default_voice);
             pVoice.setOnPreferenceClickListener(p -> {
                 List<VoiceCatalog.VoiceEntry> entries = act.currentCatalog();
                 String cur = act.prefs().getString(ChibiTtsService.KEY_DEFAULT_VOICE, ChibiTtsService.VOICE_PREFIX + "mio");
@@ -732,21 +721,21 @@ public class SettingsActivity extends Activity {
                 }
                 final int[] selected = new int[] { checked };
                 AlertDialog dialog = new AlertDialog.Builder(act)
-                    .setTitle("既定の話者（タップで試聴）")
+                    .setTitle(R.string.settings_dialog_default_voice_title)
                     .setSingleChoiceItems(labels, checked, (d, which) -> {
                         selected[0] = which;
-                        act.speakTextWithVoice(VOICE_PREVIEW_SAMPLE, "preview", entries.get(which).voiceName);
+                        act.speakTextWithVoice(act.getString(R.string.sample_preview), "preview", entries.get(which).voiceName);
                     })
-                    .setPositiveButton("決定", (d, w) -> {
+                    .setPositiveButton(R.string.common_decide, (d, w) -> {
                         act.prefs().edit().putString(ChibiTtsService.KEY_DEFAULT_VOICE, entries.get(selected[0]).voiceName).apply();
                         refresh();
                     })
-                    .setNeutralButton("試聴", null)
-                    .setNegativeButton("キャンセル", (d, w) -> act.stopSpeaking())
+                    .setNeutralButton(R.string.common_preview, null)
+                    .setNegativeButton(getString(R.string.common_cancel), (d, w) -> act.stopSpeaking())
                     .setOnCancelListener(d -> act.stopSpeaking())
                     .create();
                 dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
-                    act.speakTextWithVoice(VOICE_PREVIEW_SAMPLE, "preview", entries.get(selected[0]).voiceName)
+                    act.speakTextWithVoice(act.getString(R.string.sample_preview), "preview", entries.get(selected[0]).voiceName)
                 ));
                 dialog.show();
                 return true;
@@ -754,26 +743,26 @@ public class SettingsActivity extends Activity {
             catVoice.addPreference(pVoice);
 
             pReader = new Preference(act);
-            pReader.setTitle("読みエンジン");
+            pReader.setTitle(R.string.settings_pref_reader);
             pReader.setOnPreferenceClickListener(p -> {
                 String cur = act.prefs().getString(ChibiTtsService.KEY_READER, ChibiTtsService.READER_LEXIBIT);
                 int checked = ChibiTtsService.READER_CHIBI.equals(cur) ? 1 : 0;
                 new AlertDialog.Builder(act)
-                    .setTitle("読みエンジン")
-                    .setSingleChoiceItems(READER_LABELS, checked, (d, which) -> {
+                    .setTitle(R.string.settings_pref_reader)
+                    .setSingleChoiceItems(act.labels(R.array.reader_labels), checked, (d, which) -> {
                         act.prefs().edit().putString(ChibiTtsService.KEY_READER, READER_VALUES[which]).apply();
                         refresh();
                         d.dismiss();
                     })
-                    .setNegativeButton("キャンセル", null)
+                    .setNegativeButton(getString(R.string.common_cancel), null)
                     .show();
                 return true;
             });
             catVoice.addPreference(pReader);
 
             Preference pSample = new Preference(act);
-            pSample.setTitle("サンプルを再生");
-            pSample.setSummary("現在の話者・音質設定で試聴します");
+            pSample.setTitle(R.string.settings_pref_sample);
+            pSample.setSummary(R.string.settings_pref_sample_summary);
             pSample.setOnPreferenceClickListener(p -> {
                 act.speakSample(false);
                 return true;
@@ -781,22 +770,21 @@ public class SettingsActivity extends Activity {
             catVoice.addPreference(pSample);
 
             Preference pCustomText = new Preference(act);
-            pCustomText.setTitle("任意テキストを再生");
-            pCustomText.setSummary("入力・貼付した文章をテスト再生します");
+            pCustomText.setTitle(R.string.settings_pref_custom_text);
+            pCustomText.setSummary(R.string.settings_pref_custom_text_summary);
             pCustomText.setOnPreferenceClickListener(p -> {
                 act.showCustomTextDialog();
                 return true;
             });
             catVoice.addPreference(pCustomText);
 
-            // --- 音声モデル (.gguf) ---
             PreferenceCategory catModels = new PreferenceCategory(act);
-            catModels.setTitle("音声モデル (.gguf)");
+            catModels.setTitle(R.string.settings_cat_models);
             root.addPreference(catModels);
 
             Preference pRemoteCatalog = new Preference(act);
-            pRemoteCatalog.setTitle("音声カタログからダウンロード");
-            pRemoteCatalog.setSummary("NovelSpeaker-VoiceCatalog (GitHub) から試聴・追加");
+            pRemoteCatalog.setTitle(R.string.settings_pref_remote_catalog);
+            pRemoteCatalog.setSummary(R.string.settings_pref_remote_catalog_summary);
             pRemoteCatalog.setOnPreferenceClickListener(p -> {
                 act.openRemoteCatalogScreen();
                 return true;
@@ -804,8 +792,8 @@ public class SettingsActivity extends Activity {
             catModels.addPreference(pRemoteCatalog);
 
             Preference pAddModel = new Preference(act);
-            pAddModel.setTitle("音声モデルを追加 (.gguf)");
-            pAddModel.setSummary("外部の chibi-tts GGUF を取り込みます");
+            pAddModel.setTitle(R.string.settings_pref_add_model);
+            pAddModel.setSummary(R.string.settings_pref_add_model_summary);
             pAddModel.setOnPreferenceClickListener(p -> {
                 act.openModelFilePicker();
                 return true;
@@ -813,92 +801,91 @@ public class SettingsActivity extends Activity {
             catModels.addPreference(pAddModel);
 
             pManageModels = new Preference(act);
-            pManageModels.setTitle("追加済みモデルの管理");
+            pManageModels.setTitle(R.string.settings_pref_manage_models);
             pManageModels.setOnPreferenceClickListener(p -> {
                 act.openModelsScreen();
                 return true;
             });
             catModels.addPreference(pManageModels);
 
-            // --- 音質・間 ---
             PreferenceCategory catTuning = new PreferenceCategory(act);
-            catTuning.setTitle("音質・間");
+            catTuning.setTitle(R.string.settings_cat_tuning);
             root.addPreference(catTuning);
 
             pPitchRange = new Preference(act);
-            pPitchRange.setTitle("抑揚 (pitch_range)");
+            pPitchRange.setTitle(R.string.settings_pref_pitch_range);
             pPitchRange.setOnPreferenceClickListener(p -> {
                 float cur = act.prefs().getFloat(ChibiTtsService.KEY_PITCH_RANGE, ChibiTtsService.DEFAULT_PITCH_RANGE);
                 int checked = findFloatIndex(PITCH_RANGE_VALUES, cur, 2);
                 new AlertDialog.Builder(act)
-                    .setTitle("抑揚 (pitch_range)")
-                    .setSingleChoiceItems(PITCH_RANGE_LABELS, checked, (d, which) -> {
+                    .setTitle(R.string.settings_pref_pitch_range)
+                    .setSingleChoiceItems(act.labels(R.array.pitch_range_labels), checked, (d, which) -> {
                         act.prefs().edit().putFloat(ChibiTtsService.KEY_PITCH_RANGE, PITCH_RANGE_VALUES[which]).apply();
                         refresh();
                         d.dismiss();
                     })
-                    .setNegativeButton("キャンセル", null)
+                    .setNegativeButton(getString(R.string.common_cancel), null)
                     .show();
                 return true;
             });
             catTuning.addPreference(pPitchRange);
 
             pSentencePause = new Preference(act);
-            pSentencePause.setTitle("文間ポーズ");
+            pSentencePause.setTitle(R.string.settings_pref_sentence_pause);
             pSentencePause.setOnPreferenceClickListener(p -> {
                 int cur = act.prefs().getInt(ChibiTtsService.KEY_SENTENCE_PAUSE_MS, ChibiTtsService.DEFAULT_SENTENCE_PAUSE_MS);
                 int checked = findIntIndex(SENTENCE_PAUSE_VALUES, cur, 2);
                 new AlertDialog.Builder(act)
-                    .setTitle("文間ポーズ")
-                    .setSingleChoiceItems(SENTENCE_PAUSE_LABELS, checked, (d, which) -> {
+                    .setTitle(R.string.settings_pref_sentence_pause)
+                    .setSingleChoiceItems(act.labels(R.array.sentence_pause_labels), checked, (d, which) -> {
                         act.prefs().edit().putInt(ChibiTtsService.KEY_SENTENCE_PAUSE_MS, SENTENCE_PAUSE_VALUES[which]).apply();
                         refresh();
                         d.dismiss();
                     })
-                    .setNegativeButton("キャンセル", null)
+                    .setNegativeButton(getString(R.string.common_cancel), null)
                     .show();
                 return true;
             });
             catTuning.addPreference(pSentencePause);
 
             pCommaPause = new Preference(act);
-            pCommaPause.setTitle("読点ポーズ");
+            pCommaPause.setTitle(R.string.settings_pref_comma_pause);
             pCommaPause.setOnPreferenceClickListener(p -> {
                 int cur = act.prefs().getInt(ChibiTtsService.KEY_COMMA_PAUSE_MS, ChibiTtsService.DEFAULT_COMMA_PAUSE_MS);
                 int checked = findIntIndex(COMMA_PAUSE_VALUES, cur, 2);
                 new AlertDialog.Builder(act)
-                    .setTitle("読点ポーズ")
-                    .setSingleChoiceItems(COMMA_PAUSE_LABELS, checked, (d, which) -> {
+                    .setTitle(R.string.settings_pref_comma_pause)
+                    .setSingleChoiceItems(act.labels(R.array.comma_pause_labels), checked, (d, which) -> {
                         act.prefs().edit().putInt(ChibiTtsService.KEY_COMMA_PAUSE_MS, COMMA_PAUSE_VALUES[which]).apply();
                         refresh();
                         d.dismiss();
                     })
-                    .setNegativeButton("キャンセル", null)
+                    .setNegativeButton(getString(R.string.common_cancel), null)
                     .show();
                 return true;
             });
             catTuning.addPreference(pCommaPause);
 
             pGain = new Preference(act);
-            pGain.setTitle("音量ゲイン");
+            pGain.setTitle(R.string.settings_pref_gain);
             pGain.setOnPreferenceClickListener(p -> {
                 float cur = act.prefs().getFloat(ChibiTtsService.KEY_GAIN, ChibiTtsService.DEFAULT_GAIN);
                 int checked = findFloatIndex(GAIN_VALUES, cur, 1);
                 new AlertDialog.Builder(act)
-                    .setTitle("音量ゲイン")
-                    .setSingleChoiceItems(GAIN_LABELS, checked, (d, which) -> {
+                    .setTitle(R.string.settings_pref_gain)
+                    .setSingleChoiceItems(act.labels(R.array.gain_labels), checked, (d, which) -> {
                         act.prefs().edit().putFloat(ChibiTtsService.KEY_GAIN, GAIN_VALUES[which]).apply();
                         refresh();
                         d.dismiss();
                     })
-                    .setNegativeButton("キャンセル", null)
+                    .setNegativeButton(getString(R.string.common_cancel), null)
                     .show();
                 return true;
             });
             catTuning.addPreference(pGain);
 
             Preference pReset = new Preference(act);
-            pReset.setTitle("音質パラメータを既定に戻す");
+            pReset.setTitle(R.string.settings_pref_reset_tuning);
             pReset.setOnPreferenceClickListener(p -> {
                 act.prefs().edit()
                     .putFloat(ChibiTtsService.KEY_PITCH_RANGE, ChibiTtsService.DEFAULT_PITCH_RANGE)
@@ -907,18 +894,17 @@ public class SettingsActivity extends Activity {
                     .putFloat(ChibiTtsService.KEY_GAIN, ChibiTtsService.DEFAULT_GAIN)
                     .apply();
                 refresh();
-                Toast.makeText(act, "音質パラメータを既定に戻しました", Toast.LENGTH_SHORT).show();
+                Toast.makeText(act, R.string.settings_toast_tuning_reset, Toast.LENGTH_SHORT).show();
                 return true;
             });
             catTuning.addPreference(pReset);
 
-            // --- カスタム辞書 ---
             PreferenceCategory catDict = new PreferenceCategory(act);
-            catDict.setTitle("カスタム辞書");
+            catDict.setTitle(R.string.settings_cat_dict);
             root.addPreference(catDict);
 
             pImportFile = new Preference(act);
-            pImportFile.setTitle("ファイルから取り込み (TSV)");
+            pImportFile.setTitle(R.string.settings_pref_import_file);
             pImportFile.setOnPreferenceClickListener(p -> {
                 act.openDictFilePicker();
                 return true;
@@ -926,8 +912,8 @@ public class SettingsActivity extends Activity {
             catDict.addPreference(pImportFile);
 
             Preference pImportClip = new Preference(act);
-            pImportClip.setTitle("クリップボードから取り込み");
-            pImportClip.setSummary("1行1語: 単語<TAB>読み");
+            pImportClip.setTitle(R.string.settings_pref_import_clipboard);
+            pImportClip.setSummary(R.string.settings_pref_import_clipboard_summary);
             pImportClip.setOnPreferenceClickListener(p -> {
                 act.importDictFromClipboard();
                 return true;
@@ -935,21 +921,20 @@ public class SettingsActivity extends Activity {
             catDict.addPreference(pImportClip);
 
             Preference pClearDict = new Preference(act);
-            pClearDict.setTitle("カスタム辞書をクリア");
+            pClearDict.setTitle(R.string.settings_pref_clear_dict);
             pClearDict.setOnPreferenceClickListener(p -> {
                 act.saveCustomDict("");
                 return true;
             });
             catDict.addPreference(pClearDict);
 
-            // --- その他 ---
             PreferenceCategory catOther = new PreferenceCategory(act);
-            catOther.setTitle("その他");
+            catOther.setTitle(R.string.settings_cat_other);
             root.addPreference(catOther);
 
             Preference pSysTts = new Preference(act);
-            pSysTts.setTitle("Android の TTS 設定");
-            pSysTts.setSummary("優先エンジンの切替");
+            pSysTts.setTitle(R.string.settings_pref_sys_tts);
+            pSysTts.setSummary(R.string.settings_pref_sys_tts_summary);
             pSysTts.setOnPreferenceClickListener(p -> {
                 Intent intent = new Intent("com.android.settings.TTS_SETTINGS");
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -959,7 +944,7 @@ public class SettingsActivity extends Activity {
             catOther.addPreference(pSysTts);
 
             pDebug = new Preference(act);
-            pDebug.setTitle("デバッグ");
+            pDebug.setTitle(R.string.settings_pref_debug);
             pDebug.setOnPreferenceClickListener(p -> {
                 act.openDebugScreen();
                 return true;
@@ -990,20 +975,21 @@ public class SettingsActivity extends Activity {
             String reason = p.getString(ChibiTtsService.KEY_STATUS_LAST_RELEASE, "");
             long updated = p.getLong(ChibiTtsService.KEY_STATUS_UPDATED, 0L);
             String modelText = NeuttsEngine.isModelPresent(act)
-                ? "NeuTTS モデルあり"
-                : "NeuTTS モデルなし (" + NeuttsEngine.missingReason(act) + ")";
-            String statusText = "日本語: " + (jaLoaded ? "読み込み済み" : "解放済み")
-                + " / 中英文: " + (ntLoaded ? "読み込み済み" : "解放済み")
-                + " / " + modelText;
+                ? act.getString(R.string.settings_model_status_yes)
+                : act.getString(R.string.settings_model_status_no, NeuttsEngine.missingReason(act));
+            String jaState = act.getString(jaLoaded ? R.string.settings_state_loaded : R.string.settings_state_released);
+            String ntState = act.getString(ntLoaded ? R.string.settings_state_loaded : R.string.settings_state_released);
+            String statusText = act.getString(R.string.settings_status_summary, jaState, ntState, modelText);
             if (!reason.isEmpty() && updated > 0) {
-                statusText += " / 最終解放: " + reason + " " + DateFormat.format("HH:mm:ss", updated);
+                statusText += act.getString(R.string.settings_status_last_release,
+                    act.releaseReasonLabel(reason), DateFormat.format("HH:mm:ss", updated));
             }
             pEngineStatus.setSummary(statusText);
             pDownloadNeu.setSummary(NeuttsEngine.isModelPresent(act)
-                ? "取得済み (約 75 MB)"
-                : "未取得: " + NeuttsEngine.missingReason(act));
-            int customVoices = Math.max(0, NeuttsEngine.allVoiceEntries(act).size() - 5);
-            pImportMtv.setSummary("現在 " + customVoices + " 個のカスタム音色");
+                ? act.getString(R.string.settings_download_ready)
+                : act.getString(R.string.settings_download_missing, NeuttsEngine.missingReason(act)));
+            int customVoices = Math.max(0, NeuttsEngine.allVoiceEntries(act).size() - NeuttsEngine.builtinVoiceCount());
+            pImportMtv.setSummary(act.getString(R.string.settings_custom_voices_summary, customVoices));
 
             List<VoiceCatalog.VoiceEntry> entries = act.currentCatalog();
             String savedVoice = p.getString(ChibiTtsService.KEY_DEFAULT_VOICE, ChibiTtsService.VOICE_PREFIX + "mio");
@@ -1017,10 +1003,11 @@ public class SettingsActivity extends Activity {
             pVoice.setSummary(voiceLabel);
 
             String reader = p.getString(ChibiTtsService.KEY_READER, ChibiTtsService.READER_LEXIBIT);
-            pReader.setSummary(ChibiTtsService.READER_CHIBI.equals(reader) ? READER_LABELS[1] : READER_LABELS[0]);
+            String[] readerLabels = act.labels(R.array.reader_labels);
+            pReader.setSummary(ChibiTtsService.READER_CHIBI.equals(reader) ? readerLabels[1] : readerLabels[0]);
 
             List<VoiceCatalog.ModelInfo> extModels = VoiceCatalog.listExternalModels(act);
-            pManageModels.setSummary("現在 " + extModels.size() + " 個の外部モデル（全 " + entries.size() + " 話者）");
+            pManageModels.setSummary(act.getString(R.string.settings_external_models_summary, extModels.size(), entries.size()));
 
             float pitchRange = p.getFloat(ChibiTtsService.KEY_PITCH_RANGE, ChibiTtsService.DEFAULT_PITCH_RANGE);
             int sentencePause = p.getInt(ChibiTtsService.KEY_SENTENCE_PAUSE_MS, ChibiTtsService.DEFAULT_SENTENCE_PAUSE_MS);
@@ -1033,11 +1020,11 @@ public class SettingsActivity extends Activity {
             pGain.setSummary(String.format(Locale.US, "%.2fx", gain));
 
             int dictCount = act.countCustomDictEntries();
-            pImportFile.setSummary("現在 " + dictCount + " 語 (単語<TAB>読み)");
+            pImportFile.setSummary(act.getString(R.string.settings_dict_summary, dictCount));
 
             String mode = p.getString(ChibiTtsService.KEY_PERF_MODE, ChibiTtsService.MODE_4T_COMMA);
             int modeIdx = findModeIndex(mode);
-            pDebug.setSummary(MODE_LABELS[modeIdx]);
+            pDebug.setSummary(act.labels(R.array.mode_labels)[modeIdx]);
         }
     }
 
@@ -1060,12 +1047,12 @@ public class SettingsActivity extends Activity {
             PreferenceScreen root = getPreferenceManager().createPreferenceScreen(act);
 
             PreferenceCategory catAdd = new PreferenceCategory(act);
-            catAdd.setTitle("追加");
+            catAdd.setTitle(R.string.settings_cat_add);
             root.addPreference(catAdd);
 
             Preference pRemote = new Preference(act);
-            pRemote.setTitle("音声カタログからダウンロード");
-            pRemote.setSummary("NovelSpeaker-VoiceCatalog (GitHub) から試聴・追加");
+            pRemote.setTitle(R.string.settings_pref_remote_catalog);
+            pRemote.setSummary(R.string.settings_pref_remote_catalog_summary);
             pRemote.setOnPreferenceClickListener(p -> {
                 act.openRemoteCatalogScreen();
                 return true;
@@ -1073,8 +1060,8 @@ public class SettingsActivity extends Activity {
             catAdd.addPreference(pRemote);
 
             Preference pAdd = new Preference(act);
-            pAdd.setTitle("音声モデルを追加 (.gguf)");
-            pAdd.setSummary("ファイルから取り込みます");
+            pAdd.setTitle(R.string.settings_pref_add_from_file);
+            pAdd.setSummary(R.string.settings_pref_add_from_file_summary);
             pAdd.setOnPreferenceClickListener(p -> {
                 act.openModelFilePicker();
                 return true;
@@ -1082,15 +1069,15 @@ public class SettingsActivity extends Activity {
             catAdd.addPreference(pAdd);
 
             PreferenceCategory catList = new PreferenceCategory(act);
-            catList.setTitle("取り込み済みモデル");
+            catList.setTitle(R.string.settings_cat_imported);
             root.addPreference(catList);
 
             List<VoiceCatalog.ModelInfo> models = VoiceCatalog.listExternalModels(act);
             String[] builtin = new String[] { "yamato", "mio" };
             if (models.isEmpty()) {
                 Preference pEmpty = new Preference(act);
-                pEmpty.setTitle("外部モデルはありません");
-                pEmpty.setSummary("上の項目から .gguf を追加してください");
+                pEmpty.setTitle(R.string.settings_empty_models_title);
+                pEmpty.setSummary(R.string.settings_empty_models_summary);
                 pEmpty.setSelectable(false);
                 catList.addPreference(pEmpty);
             } else {
@@ -1102,11 +1089,11 @@ public class SettingsActivity extends Activity {
                     for (String v : mi.voices) {
                         if (enabled.contains(v)) enabledOrdered.add(v);
                     }
-                    String enabledText = enabledOrdered.isEmpty() ? "(なし)" : String.join(", ", enabledOrdered);
+                    String enabledText = enabledOrdered.isEmpty() ? act.getString(R.string.settings_none) : String.join(", ", enabledOrdered);
 
                     Preference row = new Preference(act);
                     row.setTitle(fname);
-                    row.setSummary(String.format(Locale.US, "%.1f MB ・ 有効: %s (%d/%d)",
+                    row.setSummary(String.format(Locale.US, act.getString(R.string.settings_model_row_summary),
                         mb, enabledText, enabledOrdered.size(), mi.voices.length));
                     row.setOnPreferenceClickListener(p -> {
                         act.showModelVoicesDialog(mi, builtin);
@@ -1130,35 +1117,35 @@ public class SettingsActivity extends Activity {
             PreferenceScreen root = getPreferenceManager().createPreferenceScreen(act);
 
             PreferenceCategory catDiag = new PreferenceCategory(act);
-            catDiag.setTitle("動作・ベンチマーク");
+            catDiag.setTitle(R.string.settings_cat_diag);
             root.addPreference(catDiag);
 
             pStatus = new Preference(act);
-            pStatus.setTitle("状態 / 計測結果");
+            pStatus.setTitle(R.string.settings_pref_status);
             pStatus.setSelectable(false);
             catDiag.addPreference(pStatus);
 
             pMode = new Preference(act);
-            pMode.setTitle("動作モード");
+            pMode.setTitle(R.string.settings_pref_mode);
             pMode.setOnPreferenceClickListener(p -> {
                 String cur = act.prefs().getString(ChibiTtsService.KEY_PERF_MODE, ChibiTtsService.MODE_4T_COMMA);
                 int checked = findModeIndex(cur);
                 new AlertDialog.Builder(act)
-                    .setTitle("動作モード")
-                    .setSingleChoiceItems(MODE_LABELS, checked, (d, which) -> {
+                    .setTitle(R.string.settings_pref_mode)
+                    .setSingleChoiceItems(act.labels(R.array.mode_labels), checked, (d, which) -> {
                         act.prefs().edit().putString(ChibiTtsService.KEY_PERF_MODE, MODE_VALUES[which]).apply();
                         refresh();
                         d.dismiss();
                     })
-                    .setNegativeButton("キャンセル", null)
+                    .setNegativeButton(getString(R.string.common_cancel), null)
                     .show();
                 return true;
             });
             catDiag.addPreference(pMode);
 
             Preference pStop = new Preference(act);
-            pStop.setTitle("停止");
-            pStop.setSummary("再生中の音声を停止します");
+            pStop.setTitle(R.string.settings_pref_stop);
+            pStop.setSummary(R.string.settings_pref_stop_summary);
             pStop.setOnPreferenceClickListener(p -> {
                 act.stopSpeaking();
                 return true;
@@ -1166,8 +1153,8 @@ public class SettingsActivity extends Activity {
             catDiag.addPreference(pStop);
 
             Preference pLong = new Preference(act);
-            pLong.setTitle("長文テスト (TTFA 計測)");
-            pLong.setSummary("56文字の長文で発声開始時間を計測");
+            pLong.setTitle(R.string.settings_pref_long);
+            pLong.setSummary(R.string.settings_pref_long_summary);
             pLong.setOnPreferenceClickListener(p -> {
                 act.speakSample(true);
                 return true;
@@ -1189,7 +1176,7 @@ public class SettingsActivity extends Activity {
             if (act == null || pStatus == null) return;
             pStatus.setSummary(act.getLastStatus());
             String mode = act.prefs().getString(ChibiTtsService.KEY_PERF_MODE, ChibiTtsService.MODE_4T_COMMA);
-            pMode.setSummary(MODE_LABELS[findModeIndex(mode)]);
+            pMode.setSummary(act.labels(R.array.mode_labels)[findModeIndex(mode)]);
         }
     }
 

@@ -64,10 +64,18 @@ public final class NeuttsEngine {
     private static final VoiceEntry[] VOICES = new VoiceEntry[] {
         new VoiceEntry(VOICE_PREFIX_EN + "arthur", "arthur", "en", Locale.US, "People look, but no one ever finds it."),
         new VoiceEntry(VOICE_PREFIX_EN + "nora", "nora", "en", Locale.US, "The cell is the basic unit of all living things, and all organisms are"),
+        new VoiceEntry(VOICE_PREFIX_EN + "amelia", "amelia", "en", Locale.US, "It is part of the National Underground Railroad Network"),
+        new VoiceEntry(VOICE_PREFIX_EN + "oscar", "oscar", "en", Locale.US, "Bitcoin mining can be done with graphics cards"),
         new VoiceEntry(VOICE_PREFIX_ZH + "wei", "wei", "zh", Locale.CHINA, "原子如此微小,以至于这句话末尾的句号处可以"),
         new VoiceEntry(VOICE_PREFIX_ZH + "lin", "lin", "zh", Locale.CHINA, "征服菲律宾时的战争开支是由菲律宾人民自己"),
-        new VoiceEntry(VOICE_PREFIX_ZH + "jun", "jun", "zh", Locale.CHINA, "这些夫妇可能会为他们的孩子制定收养计划。")
+        new VoiceEntry(VOICE_PREFIX_ZH + "jun", "jun", "zh", Locale.CHINA, "这些夫妇可能会为他们的孩子制定收养计划。"),
+        new VoiceEntry(VOICE_PREFIX_ZH + "mei", "mei", "zh", Locale.CHINA, "薄墙不可能长时间抵抗得住一次坚决的"),
+        new VoiceEntry(VOICE_PREFIX_ZH + "hao", "hao", "zh", Locale.CHINA, "土耳其三面环海：西面是爱琴海，北面是黑海")
     };
+
+    public static int builtinVoiceCount() {
+        return VOICES.length;
+    }
 
     private boolean loaded = false;
     private String currentVoiceKey = null;
@@ -197,10 +205,10 @@ public final class NeuttsEngine {
         File b = new File(baseDir(ctx), BACKBONE);
         File d = new File(baseDir(ctx), DECODER);
         if (findModel(ctx, BACKBONE, BACKBONE_SIZE) == null) {
-            return (b.isFile() && b.length() > 0) ? ("damaged " + BACKBONE) : ("missing " + BACKBONE);
+            return ctx.getString(b.isFile() && b.length() > 0 ? R.string.neutts_model_damaged : R.string.neutts_model_missing, BACKBONE);
         }
         if (findModel(ctx, DECODER, DECODER_SIZE) == null) {
-            return (d.isFile() && d.length() > 0) ? ("damaged " + DECODER) : ("missing " + DECODER);
+            return ctx.getString(d.isFile() && d.length() > 0 ? R.string.neutts_model_damaged : R.string.neutts_model_missing, DECODER);
         }
         return "";
     }
@@ -278,8 +286,8 @@ public final class NeuttsEngine {
 
     public static VoiceEntry importMtv(Context ctx, InputStream in, String fileName, String transcript, String lang) throws IOException {
         String l = normalizeLang(lang);
-        if (!"en".equals(l) && !"zh".equals(l)) throw new IOException("unsupported language: " + lang);
-        if (transcript == null || transcript.trim().isEmpty()) throw new IOException("transcript is empty");
+        if (!"en".equals(l) && !"zh".equals(l)) throw new IOException(ctx.getString(R.string.neutts_import_err_language, lang));
+        if (transcript == null || transcript.trim().isEmpty()) throw new IOException(ctx.getString(R.string.neutts_import_err_transcript));
         String base = fileName == null ? "custom" : fileName;
         if (base.toLowerCase(Locale.ROOT).endsWith(".mtv")) base = base.substring(0, base.length() - 4);
         StringBuilder slug = new StringBuilder();
@@ -301,7 +309,7 @@ public final class NeuttsEngine {
         if (dst.exists()) dst.delete();
         if (!tmp.renameTo(dst)) {
             tmp.delete();
-            throw new IOException("cannot save voice");
+            throw new IOException(ctx.getString(R.string.neutts_import_err_save));
         }
         File meta = new File(voices, CUSTOM_VOICES_FILE);
         StringBuilder content = new StringBuilder();

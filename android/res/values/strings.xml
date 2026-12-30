@@ -1,4 +1,220 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">chibi-tts</string>
+    <string name="sample_text">This is a sample of Japanese speech synthesis by tiny-tts-android.</string>
+    <string name="voice_builtin_suffix"> (Built-in)</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_decide">OK</string>
+    <string name="common_save">Save</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_download">Download</string>
+    <string name="common_preview">Preview</string>
+    <string name="common_stop">Stop</string>
+    <string name="common_close">Close</string>
+    <string name="common_paste">Paste</string>
+    <string name="common_play">Play</string>
+    <string name="common_add">Add</string>
+    <string name="common_reload">Reload</string>
+    <string name="settings_status_initializing">Initializing...</string>
+    <string name="settings_status_started">Speech started (%1$s): %2$d ms</string>
+    <string name="settings_status_done">Done (%1$s): %2$d ms total</string>
+    <string name="settings_status_error">Error (%1$s)</string>
+    <string name="settings_status_ready">Ready (24 kHz / int8)</string>
+    <string name="settings_status_init_failed">Init failed (%1$d)</string>
+    <string name="settings_title_models">Added models</string>
+    <string name="settings_title_remote_catalog">Voice catalog (GitHub)</string>
+    <string name="settings_title_debug">Debug</string>
+    <string name="settings_toast_engine_init">Engine is initializing</string>
+    <string name="settings_toast_text_empty">Text is empty</string>
+    <string name="settings_status_synthesizing">Synthesizing (%1$s)...</string>
+    <string name="settings_custom_text_hint">Enter or paste text to speak</string>
+    <string name="settings_custom_text_title">Play custom text</string>
+    <string name="settings_toast_clipboard_empty">Clipboard is empty</string>
+    <string name="settings_toast_no_voices">No voices available</string>
+    <string name="settings_neutts_preview_en">Hello. This is the English voice preview.</string>
+    <string name="settings_neutts_preview_zh">你好，这是中文语音试听。</string>
+    <string name="settings_neutts_lang_en_suffix"> (English)</string>
+    <string name="settings_neutts_lang_zh_suffix"> (Chinese)</string>
+    <string name="settings_custom_voice_suffix"> [Custom]</string>
+    <string name="settings_neutts_en_title">Default voice (English)</string>
+    <string name="settings_neutts_zh_title">Default voice (Chinese)</string>
+    <string name="settings_toast_downloading">Download in progress</string>
+    <string name="settings_status_downloading_neutts">Downloading NeuTTS model...</string>
+    <string name="settings_status_downloading_progress">NeuTTS model (%1$s): %2$d%%</string>
+    <string name="settings_toast_neutts_downloaded">NeuTTS model downloaded (%1$d ms)</string>
+    <string name="settings_status_neutts_download_done">NeuTTS model download complete (%1$d ms)</string>
+    <string name="settings_toast_neutts_download_failed">NeuTTS download failed: %1$s</string>
+    <string name="settings_status_neutts_download_failed">NeuTTS download failed: %1$s</string>
+    <string name="settings_mtv_transcript_hint">Transcript of the voice recording</string>
+    <string name="settings_mtv_lang_hint">Language code (en / zh)</string>
+    <string name="settings_mtv_import_title">Import NeuTTS voice (.mtv)</string>
+    <string name="settings_mtv_import_positive">Import</string>
+    <string name="settings_toast_file_open_failed">Could not open file</string>
+    <string name="settings_toast_mtv_added">NeuTTS voice added: %1$s</string>
+    <string name="settings_toast_mtv_failed">Voice import failed: %1$s</string>
+    <string name="settings_models_voices_title">Voices in %1$s</string>
+    <string name="settings_toast_voices_enabled">%1$s: %2$d voices enabled</string>
+    <string name="settings_delete_model">Delete model</string>
+    <string name="settings_delete_model_title">Delete model</string>
+    <string name="settings_delete_model_message">Delete %1$s?</string>
+    <string name="settings_toast_model_deleted">Deleted: %1$s</string>
+    <string name="settings_toast_delete_failed">Delete failed</string>
+    <string name="settings_toast_mkdir_failed">Could not create destination folder</string>
+    <string name="settings_toast_model_read_error">Model read error: %1$s</string>
+    <string name="settings_toast_invalid_gguf">Not a valid chibi-tts GGUF file</string>
+    <string name="settings_toast_model_save_failed">Failed to save model</string>
+    <string name="settings_toast_model_added">Added: %1$s (enabled: %2$s)</string>
+    <string name="settings_toast_dict_read_error">Dictionary read error: %1$s</string>
+    <string name="settings_toast_dict_cleared">Custom dictionary cleared</string>
+    <string name="settings_toast_dict_updated">Custom dictionary updated (%1$d words)</string>
+    <string name="settings_toast_dict_save_error">Dictionary save error: %1$s</string>
+    <string name="settings_cat_engines">Engines</string>
+    <string name="settings_enable_ja_title">Japanese engine (chibi-tts)</string>
+    <string name="settings_enable_neutts_title">Chinese/English engine (NeuTTS)</string>
+    <string name="settings_summary_on">Enabled</string>
+    <string name="settings_summary_off">Disabled</string>
+    <string name="settings_pref_neutts_en">Default voice (English)</string>
+    <string name="settings_pref_neutts_zh">Default voice (Chinese)</string>
+    <string name="settings_pref_engine_status">Model status</string>
+    <string name="settings_pref_download_neutts">Download NeuTTS model</string>
+    <string name="settings_pref_import_mtv">Add NeuTTS voice (.mtv)</string>
+    <string name="settings_pref_import_mtv_summary">Import an .mtv voice with its transcript</string>
+    <string name="settings_cat_voice">Voice</string>
+    <string name="settings_pref_default_voice">Default voice</string>
+    <string name="settings_dialog_default_voice_title">Default voice (tap to preview)</string>
+    <string name="settings_pref_reader">Reader engine</string>
+    <string name="settings_pref_sample">Play sample</string>
+    <string name="settings_pref_sample_summary">Preview with current voice and tuning</string>
+    <string name="settings_pref_custom_text">Play custom text</string>
+    <string name="settings_pref_custom_text_summary">Test playback of typed or pasted text</string>
+    <string name="settings_cat_models">Voice models (.gguf)</string>
+    <string name="settings_pref_remote_catalog">Download from voice catalog</string>
+    <string name="settings_pref_remote_catalog_summary">Preview and add from NovelSpeaker-VoiceCatalog (GitHub)</string>
+    <string name="settings_pref_add_model">Add voice model (.gguf)</string>
+    <string name="settings_pref_add_model_summary">Import an external chibi-tts GGUF</string>
+    <string name="settings_pref_manage_models">Manage added models</string>
+    <string name="settings_cat_tuning">Quality &amp; pauses</string>
+    <string name="settings_pref_pitch_range">Pitch range</string>
+    <string name="settings_pref_sentence_pause">Sentence pause</string>
+    <string name="settings_pref_comma_pause">Comma pause</string>
+    <string name="settings_pref_gain">Volume gain</string>
+    <string name="settings_pref_reset_tuning">Reset tuning to defaults</string>
+    <string name="settings_toast_tuning_reset">Tuning reset to defaults</string>
+    <string name="settings_cat_dict">Custom dictionary</string>
+    <string name="settings_pref_import_file">Import from file (TSV)</string>
+    <string name="settings_pref_import_clipboard">Import from clipboard</string>
+    <string name="settings_pref_import_clipboard_summary">One entry per line: word&lt;TAB&gt;reading</string>
+    <string name="settings_pref_clear_dict">Clear custom dictionary</string>
+    <string name="settings_cat_other">Other</string>
+    <string name="settings_pref_sys_tts">Android TTS settings</string>
+    <string name="settings_pref_sys_tts_summary">Switch preferred engine</string>
+    <string name="settings_pref_debug">Debug</string>
+    <string name="settings_model_status_yes">NeuTTS model ready</string>
+    <string name="settings_model_status_no">NeuTTS model missing (%1$s)</string>
+    <string name="settings_status_summary">Japanese: %1$s / Chinese/English: %2$s / %3$s</string>
+    <string name="settings_state_loaded">loaded</string>
+    <string name="settings_state_released">released</string>
+    <string name="settings_status_last_release"> / last release: %1$s %2$s</string>
+    <string name="settings_download_ready">Downloaded (about 75 MB)</string>
+    <string name="settings_download_missing">Not downloaded: %1$s</string>
+    <string name="settings_custom_voices_summary">%1$d custom voices</string>
+    <string name="settings_external_models_summary">%1$d external models (%2$d voices total)</string>
+    <string name="settings_dict_summary">%1$d entries (word&lt;TAB&gt;reading)</string>
+    <string name="settings_cat_add">Add</string>
+    <string name="settings_pref_add_from_file">Add voice model (.gguf)</string>
+    <string name="settings_pref_add_from_file_summary">Import from file</string>
+    <string name="settings_cat_imported">Imported models</string>
+    <string name="settings_empty_models_title">No external models</string>
+    <string name="settings_empty_models_summary">Add a .gguf from the options above</string>
+    <string name="settings_none">(none)</string>
+    <string name="settings_model_row_summary">%1$.1f MB · enabled: %2$s (%3$d/%4$d)</string>
+    <string name="settings_cat_diag">Behavior &amp; benchmark</string>
+    <string name="settings_pref_status">Status / results</string>
+    <string name="settings_pref_mode">Performance mode</string>
+    <string name="settings_pref_stop">Stop</string>
+    <string name="settings_pref_stop_summary">Stop current playback</string>
+    <string name="settings_pref_long">Long text test (TTFA)</string>
+    <string name="settings_pref_long_summary">Measure time to first audio with 56 characters</string>
+    <string name="sample_preview">こんにちは。今日はいい天気ですね。</string>
+    <string name="sample_short">今日はいい天気ですね。ちびティーティーエスで読み上げています。</string>
+    <string name="sample_long">今日の東京の天気は朝からよく晴れていて、午後からは少し風が強くなる見込みなので、上着を持って出かけると安心です。</string>
+    <string name="release_reason_idle">idle timeout</string>
+    <string name="release_reason_unbind">unbind</string>
+    <string name="release_reason_trim">low memory</string>
+    <string name="release_reason_low_memory">low memory</string>
+    <string name="release_reason_destroy">destroy</string>
+    <string name="rc_search_hint">Search voices (e.g. narrator, child, boss)</string>
+    <string name="rc_filter_all">All</string>
+    <string name="rc_filter_female">Female</string>
+    <string name="rc_filter_male">Male</string>
+    <string name="rc_status_loading_local">Loading catalog...</string>
+    <string name="rc_status_loading_github">Loading catalog from GitHub...</string>
+    <string name="rc_status_fetch_failed">Failed: %1$s</string>
+    <string name="rc_toast_catalog_failed">Failed to fetch catalog: %1$s</string>
+    <string name="rc_status_count">NovelSpeaker-VoiceCatalog: %1$d / %2$d voices</string>
+    <string name="rc_toast_preview_fetch_failed">Failed to fetch preview: %1$s</string>
+    <string name="rc_toast_preview_play_failed">Failed to play preview</string>
+    <string name="rc_toast_preview_play_error">Failed to play preview: %1$s</string>
+    <string name="rc_toast_other_downloading">Another model is downloading</string>
+    <string name="rc_download_message">%1$s\nSize: %2$.1f MB (int4 GGUF)\nSaved as: %3$s\nLicense: Apache-2.0%4$s</string>
+    <string name="rc_download_message_installed">\n\nAlready installed. Download again and overwrite?</string>
+    <string name="rc_title_redownload">Redownload model</string>
+    <string name="rc_title_download_model">Download voice model</string>
+    <string name="rc_toast_added">Added: %1$s</string>
+    <string name="rc_toast_download_failed">Download failed: %1$s</string>
+    <string name="rc_row_size_installed">%1$.1f MB · installed</string>
+    <string name="rc_row_size">%1$.1f MB</string>
+    <string name="rc_btn_installed">Installed</string>
+    <string name="rc_btn_add">Add</string>
+    <string name="rvc_err_mkdir">Could not create destination folder</string>
+    <string name="rvc_err_sha">SHA-256 verification failed</string>
+    <string name="rvc_err_invalid_gguf">Not a valid chibi-tts GGUF file</string>
+    <string name="rvc_err_save_model">Failed to save model file</string>
+    <string name="rvc_err_no_preview_url">No preview audio URL</string>
+    <string name="rvc_err_cache_dir">Could not create cache folder</string>
+    <string name="rvc_err_cache_save">Failed to save preview cache</string>
+    <string name="rvc_err_redirect_empty">Empty redirect target (HTTP %1$d)</string>
+    <string name="rvc_err_redirect_limit">Too many redirects</string>
+    <string name="neutts_model_missing">missing %1$s</string>
+    <string name="neutts_model_damaged">damaged %1$s</string>
+    <string name="neutts_import_err_language">Unsupported language: %1$s</string>
+    <string name="neutts_import_err_transcript">Transcript is empty</string>
+    <string name="neutts_import_err_save">Cannot save voice</string>
+    <string-array name="reader_labels">
+        <item>LexiBit-Yomi (fast, accurate, default)</item>
+        <item>chibi-yomi (legacy)</item>
+    </string-array>
+    <string-array name="mode_labels">
+        <item>A: 1 thread (sentence only)</item>
+        <item>B: 4 threads (sentence only)</item>
+        <item>C: 4 threads + long comma split (default)</item>
+    </string-array>
+    <string-array name="pitch_range_labels">
+        <item>0.70 (low)</item>
+        <item>0.85</item>
+        <item>1.00 (default)</item>
+        <item>1.15</item>
+        <item>1.30 (high)</item>
+    </string-array>
+    <string-array name="sentence_pause_labels">
+        <item>80 ms (short)</item>
+        <item>120 ms</item>
+        <item>167 ms (default)</item>
+        <item>250 ms</item>
+        <item>350 ms (long)</item>
+    </string-array>
+    <string-array name="comma_pause_labels">
+        <item>0 ms (none)</item>
+        <item>30 ms</item>
+        <item>50 ms (default)</item>
+        <item>80 ms</item>
+        <item>120 ms (long)</item>
+    </string-array>
+    <string-array name="gain_labels">
+        <item>0.80x</item>
+        <item>1.00x (default)</item>
+        <item>1.25x</item>
+        <item>1.50x</item>
+        <item>1.80x</item>
+    </string-array>
 </resources>

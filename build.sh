@@ -98,7 +98,7 @@ cp "$NEUTTS_WORK/libneutts.so" "$BUILD/lib/$ABI_DIR/libneutts.so"
 ls -lh "$BUILD/lib/$ABI_DIR/libneutts.so"
 "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -d "$BUILD/lib/$ABI_DIR/libneutts.so" | grep NEEDED || true
 cp -R "$NEUTTS_WORK/neutts-data" "$BUILD/assets/neutts-data"
-for v in arthur nora wei lin jun; do
+for v in arthur nora amelia oscar wei lin jun mei hao; do
   cp "$ROOT_DIR/third_party/neutts-src/neutts/voices/$v.mtv" "$BUILD/assets/neutts/voices/$v.mtv"
 done
 "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/${NEUTTS_TRIPLE}28-clang" \

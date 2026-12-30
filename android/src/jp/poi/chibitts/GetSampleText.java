@@ -9,7 +9,7 @@ public class GetSampleText extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Intent result = new Intent();
-        result.putExtra("sampleText", "これは、ちびティーティーエスによる日本語音声合成のサンプルです。");
+        result.putExtra("sampleText", getString(R.string.sample_text));
         setResult(RESULT_OK, result);
         finish();
     }

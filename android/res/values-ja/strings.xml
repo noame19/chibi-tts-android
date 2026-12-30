@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">chibi-tts</string>
+    <string name="sample_text">これは、ちびティーティーエスによる日本語音声合成のサンプルです。</string>
+    <string name="voice_builtin_suffix"> (内蔵)</string>
+    <string name="common_cancel">キャンセル</string>
+    <string name="common_decide">決定</string>
+    <string name="common_save">保存</string>
+    <string name="common_delete">削除</string>
+    <string name="common_download">ダウンロード</string>
+    <string name="common_preview">試聴</string>
+    <string name="common_stop">停止</string>
+    <string name="common_close">閉じる</string>
+    <string name="common_paste">貼付</string>
+    <string name="common_play">再生</string>
+    <string name="common_add">追加</string>
+    <string name="common_reload">再読込</string>
+    <string name="settings_status_initializing">初期化中...</string>
+    <string name="settings_status_started">発声開始 (%1$s): %2$d ms</string>
+    <string name="settings_status_done">完了 (%1$s): 計 %2$d ms</string>
+    <string name="settings_status_error">エラー (%1$s)</string>
+    <string name="settings_status_ready">準備完了 (24 kHz / int8)</string>
+    <string name="settings_status_init_failed">初期化失敗 (%1$d)</string>
+    <string name="settings_title_models">追加済みモデル</string>
+    <string name="settings_title_remote_catalog">音声カタログ (GitHub)</string>
+    <string name="settings_title_debug">デバッグ</string>
+    <string name="settings_toast_engine_init">エンジン初期化中です</string>
+    <string name="settings_toast_text_empty">テキストが空です</string>
+    <string name="settings_status_synthesizing">合成中 (%1$s)...</string>
+    <string name="settings_custom_text_hint">読み上げたいテキストを入力または貼付</string>
+    <string name="settings_custom_text_title">任意テキストを再生</string>
+    <string name="settings_toast_clipboard_empty">クリップボードが空です</string>
+    <string name="settings_toast_no_voices">音色がありません</string>
+    <string name="settings_neutts_preview_en">Hello. This is the English voice preview.</string>
+    <string name="settings_neutts_preview_zh">你好，这是中文语音试听。</string>
+    <string name="settings_neutts_lang_en_suffix"> (English)</string>
+    <string name="settings_neutts_lang_zh_suffix"> (中文)</string>
+    <string name="settings_custom_voice_suffix"> [カスタム]</string>
+    <string name="settings_neutts_en_title">既定の話者 (English)</string>
+    <string name="settings_neutts_zh_title">既定の話者 (中文)</string>
+    <string name="settings_toast_downloading">ダウンロード中です</string>
+    <string name="settings_status_downloading_neutts">NeuTTS モデルをダウンロード中...</string>
+    <string name="settings_status_downloading_progress">NeuTTS モデル (%1$s): %2$d%%</string>
+    <string name="settings_toast_neutts_downloaded">NeuTTS モデルをダウンロードしました (%1$d ms)</string>
+    <string name="settings_status_neutts_download_done">NeuTTS モデル取得完了 (%1$d ms)</string>
+    <string name="settings_toast_neutts_download_failed">NeuTTS ダウンロード失敗: %1$s</string>
+    <string name="settings_status_neutts_download_failed">NeuTTS ダウンロード失敗: %1$s</string>
+    <string name="settings_mtv_transcript_hint">音色ファイルの発話内容（文字起こし）</string>
+    <string name="settings_mtv_lang_hint">言語コード (en / zh)</string>
+    <string name="settings_mtv_import_title">NeuTTS 音色を取り込む (.mtv)</string>
+    <string name="settings_mtv_import_positive">取り込む</string>
+    <string name="settings_toast_file_open_failed">ファイルを開けませんでした</string>
+    <string name="settings_toast_mtv_added">NeuTTS 音色を追加: %1$s</string>
+    <string name="settings_toast_mtv_failed">音色の取り込み失敗: %1$s</string>
+    <string name="settings_models_voices_title">%1$s の使用話者</string>
+    <string name="settings_toast_voices_enabled">%1$s: %2$d 話者を有効化</string>
+    <string name="settings_delete_model">モデル削除</string>
+    <string name="settings_delete_model_title">モデルを削除</string>
+    <string name="settings_delete_model_message">%1$s を削除しますか？</string>
+    <string name="settings_toast_model_deleted">削除しました: %1$s</string>
+    <string name="settings_toast_delete_failed">削除に失敗しました</string>
+    <string name="settings_toast_mkdir_failed">保存先フォルダを作成できませんでした</string>
+    <string name="settings_toast_model_read_error">モデル読込エラー: %1$s</string>
+    <string name="settings_toast_invalid_gguf">有効な chibi-tts GGUF ファイルではありません</string>
+    <string name="settings_toast_model_save_failed">モデルの保存に失敗しました</string>
+    <string name="settings_toast_model_added">追加しました: %1$s (有効: %2$s)</string>
+    <string name="settings_toast_dict_read_error">辞書読込エラー: %1$s</string>
+    <string name="settings_toast_dict_cleared">カスタム辞書をクリアしました</string>
+    <string name="settings_toast_dict_updated">カスタム辞書を更新 (%1$d 語)</string>
+    <string name="settings_toast_dict_save_error">辞書保存エラー: %1$s</string>
+    <string name="settings_cat_engines">エンジン</string>
+    <string name="settings_enable_ja_title">日本語エンジン (chibi-tts)</string>
+    <string name="settings_enable_neutts_title">中英文エンジン (NeuTTS)</string>
+    <string name="settings_summary_on">有効</string>
+    <string name="settings_summary_off">無効</string>
+    <string name="settings_pref_neutts_en">既定の話者 (English)</string>
+    <string name="settings_pref_neutts_zh">既定の話者 (中文)</string>
+    <string name="settings_pref_engine_status">モデル状態</string>
+    <string name="settings_pref_download_neutts">NeuTTS モデルをダウンロード</string>
+    <string name="settings_pref_import_mtv">NeuTTS 音色を追加 (.mtv)</string>
+    <string name="settings_pref_import_mtv_summary">文字起こし付き .mtv 音色を取り込みます</string>
+    <string name="settings_cat_voice">音声</string>
+    <string name="settings_pref_default_voice">既定の話者</string>
+    <string name="settings_dialog_default_voice_title">既定の話者（タップで試聴）</string>
+    <string name="settings_pref_reader">読みエンジン</string>
+    <string name="settings_pref_sample">サンプルを再生</string>
+    <string name="settings_pref_sample_summary">現在の話者・音質設定で試聴します</string>
+    <string name="settings_pref_custom_text">任意テキストを再生</string>
+    <string name="settings_pref_custom_text_summary">入力・貼付した文章をテスト再生します</string>
+    <string name="settings_cat_models">音声モデル (.gguf)</string>
+    <string name="settings_pref_remote_catalog">音声カタログからダウンロード</string>
+    <string name="settings_pref_remote_catalog_summary">NovelSpeaker-VoiceCatalog (GitHub) から試聴・追加</string>
+    <string name="settings_pref_add_model">音声モデルを追加 (.gguf)</string>
+    <string name="settings_pref_add_model_summary">外部の chibi-tts GGUF を取り込みます</string>
+    <string name="settings_pref_manage_models">追加済みモデルの管理</string>
+    <string name="settings_cat_tuning">音質・間</string>
+    <string name="settings_pref_pitch_range">抑揚 (pitch_range)</string>
+    <string name="settings_pref_sentence_pause">文間ポーズ</string>
+    <string name="settings_pref_comma_pause">読点ポーズ</string>
+    <string name="settings_pref_gain">音量ゲイン</string>
+    <string name="settings_pref_reset_tuning">音質パラメータを既定に戻す</string>
+    <string name="settings_toast_tuning_reset">音質パラメータを既定に戻しました</string>
+    <string name="settings_cat_dict">カスタム辞書</string>
+    <string name="settings_pref_import_file">ファイルから取り込み (TSV)</string>
+    <string name="settings_pref_import_clipboard">クリップボードから取り込み</string>
+    <string name="settings_pref_import_clipboard_summary">1行1語: 単語&lt;TAB&gt;読み</string>
+    <string name="settings_pref_clear_dict">カスタム辞書をクリア</string>
+    <string name="settings_cat_other">その他</string>
+    <string name="settings_pref_sys_tts">Android の TTS 設定</string>
+    <string name="settings_pref_sys_tts_summary">優先エンジンの切替</string>
+    <string name="settings_pref_debug">デバッグ</string>
+    <string name="settings_model_status_yes">NeuTTS モデルあり</string>
+    <string name="settings_model_status_no">NeuTTS モデルなし (%1$s)</string>
+    <string name="settings_status_summary">日本語: %1$s / 中英文: %2$s / %3$s</string>
+    <string name="settings_state_loaded">読み込み済み</string>
+    <string name="settings_state_released">解放済み</string>
+    <string name="settings_status_last_release"> / 最終解放: %1$s %2$s</string>
+    <string name="settings_download_ready">取得済み (約 75 MB)</string>
+    <string name="settings_download_missing">未取得: %1$s</string>
+    <string name="settings_custom_voices_summary">現在 %1$d 個のカスタム音色</string>
+    <string name="settings_external_models_summary">現在 %1$d 個の外部モデル（全 %2$d 話者）</string>
+    <string name="settings_dict_summary">現在 %1$d 語 (単語&lt;TAB&gt;読み)</string>
+    <string name="settings_cat_add">追加</string>
+    <string name="settings_pref_add_from_file">音声モデルを追加 (.gguf)</string>
+    <string name="settings_pref_add_from_file_summary">ファイルから取り込みます</string>
+    <string name="settings_cat_imported">取り込み済みモデル</string>
+    <string name="settings_empty_models_title">外部モデルはありません</string>
+    <string name="settings_empty_models_summary">上の項目から .gguf を追加してください</string>
+    <string name="settings_none">(なし)</string>
+    <string name="settings_model_row_summary">%1$.1f MB ・ 有効: %2$s (%3$d/%4$d)</string>
+    <string name="settings_cat_diag">動作・ベンチマーク</string>
+    <string name="settings_pref_status">状態 / 計測結果</string>
+    <string name="settings_pref_mode">動作モード</string>
+    <string name="settings_pref_stop">停止</string>
+    <string name="settings_pref_stop_summary">再生中の音声を停止します</string>
+    <string name="settings_pref_long">長文テスト (TTFA 計測)</string>
+    <string name="settings_pref_long_summary">56文字の長文で発声開始時間を計測</string>
+    <string name="sample_preview">こんにちは。今日はいい天気ですね。</string>
+    <string name="sample_short">今日はいい天気ですね。ちびティーティーエスで読み上げています。</string>
+    <string name="sample_long">今日の東京の天気は朝からよく晴れていて、午後からは少し風が強くなる見込みなので、上着を持って出かけると安心です。</string>
+    <string name="release_reason_idle">アイドルタイムアウト</string>
+    <string name="release_reason_unbind">アンバインド</string>
+    <string name="release_reason_trim">メモリ不足</string>
+    <string name="release_reason_low_memory">メモリ不足</string>
+    <string name="release_reason_destroy">破棄</string>
+    <string name="rc_search_hint">声を検索（例: ナレーター、子供、上司）</string>
+    <string name="rc_filter_all">すべて</string>
+    <string name="rc_filter_female">女性</string>
+    <string name="rc_filter_male">男性</string>
+    <string name="rc_status_loading_local">カタログを取得中...</string>
+    <string name="rc_status_loading_github">GitHub からカタログを取得中...</string>
+    <string name="rc_status_fetch_failed">取得失敗: %1$s</string>
+    <string name="rc_toast_catalog_failed">カタログの取得に失敗しました: %1$s</string>
+    <string name="rc_status_count">NovelSpeaker-VoiceCatalog: %1$d / %2$d 声</string>
+    <string name="rc_toast_preview_fetch_failed">試聴の取得に失敗: %1$s</string>
+    <string name="rc_toast_preview_play_failed">試聴の再生に失敗しました</string>
+    <string name="rc_toast_preview_play_error">試聴の再生に失敗: %1$s</string>
+    <string name="rc_toast_other_downloading">別のモデルをダウンロード中です</string>
+    <string name="rc_download_message">%1$s\nサイズ: %2$.1f MB (int4 GGUF)\n保存名: %3$s\nライセンス: Apache-2.0%4$s</string>
+    <string name="rc_download_message_installed">\n\n※すでに導入済みです。上書き再ダウンロードしますか？</string>
+    <string name="rc_title_redownload">モデルを再ダウンロード</string>
+    <string name="rc_title_download_model">音声モデルをダウンロード</string>
+    <string name="rc_toast_added">追加しました: %1$s</string>
+    <string name="rc_toast_download_failed">ダウンロード失敗: %1$s</string>
+    <string name="rc_row_size_installed">%1$.1f MB ・ 導入済</string>
+    <string name="rc_row_size">%1$.1f MB</string>
+    <string name="rc_btn_installed">導入済</string>
+    <string name="rc_btn_add">追加</string>
+    <string name="rvc_err_mkdir">保存先フォルダを作成できませんでした</string>
+    <string name="rvc_err_sha">SHA-256 検証に失敗しました</string>
+    <string name="rvc_err_invalid_gguf">有効な chibi-tts GGUF ファイルではありません</string>
+    <string name="rvc_err_save_model">モデルファイルの保存に失敗しました</string>
+    <string name="rvc_err_no_preview_url">試聴用音声 URL がありません</string>
+    <string name="rvc_err_cache_dir">キャッシュフォルダを作成できませんでした</string>
+    <string name="rvc_err_cache_save">試聴キャッシュの保存に失敗しました</string>
+    <string name="rvc_err_redirect_empty">リダイレクト先が空です (HTTP %1$d)</string>
+    <string name="rvc_err_redirect_limit">リダイレクト回数が上限を超えました</string>
+    <string name="neutts_model_missing">missing %1$s</string>
+    <string name="neutts_model_damaged">damaged %1$s</string>
+    <string name="neutts_import_err_language">対応していない言語です: %1$s</string>
+    <string name="neutts_import_err_transcript">文字起こしが空です</string>
+    <string name="neutts_import_err_save">音色を保存できません</string>
+    <string-array name="reader_labels">
+        <item>LexiBit-Yomi (高速・高精度・既定)</item>
+        <item>chibi-yomi (従来)</item>
+    </string-array>
+    <string-array name="mode_labels">
+        <item>A: 1スレッド (句点のみ)</item>
+        <item>B: 4スレッド (句点のみ)</item>
+        <item>C: 4スレッド＋長文読点分割 (既定)</item>
+    </string-array>
+    <string-array name="pitch_range_labels">
+        <item>0.70 (抑えめ)</item>
+        <item>0.85</item>
+        <item>1.00 (既定)</item>
+        <item>1.15</item>
+        <item>1.30 (強め)</item>
+    </string-array>
+    <string-array name="sentence_pause_labels">
+        <item>80 ms (短め)</item>
+        <item>120 ms</item>
+        <item>167 ms (既定)</item>
+        <item>250 ms</item>
+        <item>350 ms (長め)</item>
+    </string-array>
+    <string-array name="comma_pause_labels">
+        <item>0 ms (なし)</item>
+        <item>30 ms</item>
+        <item>50 ms (既定)</item>
+        <item>80 ms</item>
+        <item>120 ms (長め)</item>
+    </string-array>
+    <string-array name="gain_labels">
+        <item>0.80x</item>
+        <item>1.00x (既定)</item>
+        <item>1.25x</item>
+        <item>1.50x</item>
+        <item>1.80x</item>
+    </string-array>
+</resources>

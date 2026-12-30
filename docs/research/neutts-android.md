@@ -32,3 +32,10 @@
 - https://github.com/neuphonic/neutts （README 的 Android 章节）
 - https://huggingface.co/neuphonic/neutts-mini-1
 - https://github.com/kingster/neutts-android
+
+## NeuTTS 音色来源调研（补充）
+
+- 官方当前版本 NeuTTS Mini 1（2.1.0）共 20 个内置音色，覆盖 9 种语言；其中英文 2 个（arthur、nora），中文 3 个（wei、lin、jun）。
+- 旧版 2.0 的音色仍可用：英文 amelia、oscar；中文 mei、hao；本项目已把这 4 个也加入内置列表，共 9 个中英文音色。
+- 官方没有类似 NovelSpeaker-VoiceCatalog 的 NeuTTS 社区音色目录；第三方“NeuVoice”等模型包只是重新分发同一批官方内置 `.mtv` 音色。
+- 真正的新音色来自用户自己克隆并通过 `.mtv` 导入；项目保留该导入入口，并在系统音色列表和设置页默认音色中显示。

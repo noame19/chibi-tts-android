@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">chibi-tts</string>
+    <string name="sample_text">这是 tiny-tts-android 的日语语音合成示例。</string>
+    <string name="voice_builtin_suffix"> (内置)</string>
+    <string name="common_cancel">取消</string>
+    <string name="common_decide">确定</string>
+    <string name="common_save">保存</string>
+    <string name="common_delete">删除</string>
+    <string name="common_download">下载</string>
+    <string name="common_preview">试听</string>
+    <string name="common_stop">停止</string>
+    <string name="common_close">关闭</string>
+    <string name="common_paste">粘贴</string>
+    <string name="common_play">播放</string>
+    <string name="common_add">添加</string>
+    <string name="common_reload">重新加载</string>
+    <string name="settings_status_initializing">正在初始化...</string>
+    <string name="settings_status_started">开始发声 (%1$s): %2$d ms</string>
+    <string name="settings_status_done">完成 (%1$s): 共 %2$d ms</string>
+    <string name="settings_status_error">出错 (%1$s)</string>
+    <string name="settings_status_ready">准备就绪 (24 kHz / int8)</string>
+    <string name="settings_status_init_failed">初始化失败 (%1$d)</string>
+    <string name="settings_title_models">已添加的模型</string>
+    <string name="settings_title_remote_catalog">音色目录 (GitHub)</string>
+    <string name="settings_title_debug">调试</string>
+    <string name="settings_toast_engine_init">引擎正在初始化</string>
+    <string name="settings_toast_text_empty">文本为空</string>
+    <string name="settings_status_synthesizing">合成中 (%1$s)...</string>
+    <string name="settings_custom_text_hint">输入或粘贴要朗读的文本</string>
+    <string name="settings_custom_text_title">播放任意文本</string>
+    <string name="settings_toast_clipboard_empty">剪贴板为空</string>
+    <string name="settings_toast_no_voices">没有可用音色</string>
+    <string name="settings_neutts_preview_en">Hello. This is the English voice preview.</string>
+    <string name="settings_neutts_preview_zh">你好，这是中文语音试听。</string>
+    <string name="settings_neutts_lang_en_suffix"> (英文)</string>
+    <string name="settings_neutts_lang_zh_suffix"> (中文)</string>
+    <string name="settings_custom_voice_suffix"> [自定义]</string>
+    <string name="settings_neutts_en_title">默认音色 (英文)</string>
+    <string name="settings_neutts_zh_title">默认音色 (中文)</string>
+    <string name="settings_toast_downloading">正在下载</string>
+    <string name="settings_status_downloading_neutts">正在下载 NeuTTS 模型...</string>
+    <string name="settings_status_downloading_progress">NeuTTS 模型 (%1$s): %2$d%%</string>
+    <string name="settings_toast_neutts_downloaded">NeuTTS 模型下载完成 (%1$d ms)</string>
+    <string name="settings_status_neutts_download_done">NeuTTS 模型下载完成 (%1$d ms)</string>
+    <string name="settings_toast_neutts_download_failed">NeuTTS 下载失败: %1$s</string>
+    <string name="settings_status_neutts_download_failed">NeuTTS 下载失败: %1$s</string>
+    <string name="settings_mtv_transcript_hint">音色文件的朗读内容（文字转录）</string>
+    <string name="settings_mtv_lang_hint">语言代码 (en / zh)</string>
+    <string name="settings_mtv_import_title">导入 NeuTTS 音色 (.mtv)</string>
+    <string name="settings_mtv_import_positive">导入</string>
+    <string name="settings_toast_file_open_failed">无法打开文件</string>
+    <string name="settings_toast_mtv_added">已添加 NeuTTS 音色: %1$s</string>
+    <string name="settings_toast_mtv_failed">导入音色失败: %1$s</string>
+    <string name="settings_models_voices_title">%1$s 的可用音色</string>
+    <string name="settings_toast_voices_enabled">%1$s: 已启用 %2$d 个音色</string>
+    <string name="settings_delete_model">删除模型</string>
+    <string name="settings_delete_model_title">删除模型</string>
+    <string name="settings_delete_model_message">要删除 %1$s 吗？</string>
+    <string name="settings_toast_model_deleted">已删除: %1$s</string>
+    <string name="settings_toast_delete_failed">删除失败</string>
+    <string name="settings_toast_mkdir_failed">无法创建保存文件夹</string>
+    <string name="settings_toast_model_read_error">模型读取错误: %1$s</string>
+    <string name="settings_toast_invalid_gguf">不是有效的 chibi-tts GGUF 文件</string>
+    <string name="settings_toast_model_save_failed">模型保存失败</string>
+    <string name="settings_toast_model_added">已添加: %1$s (启用: %2$s)</string>
+    <string name="settings_toast_dict_read_error">词典读取错误: %1$s</string>
+    <string name="settings_toast_dict_cleared">自定义词典已清空</string>
+    <string name="settings_toast_dict_updated">自定义词典已更新 (%1$d 个词)</string>
+    <string name="settings_toast_dict_save_error">词典保存错误: %1$s</string>
+    <string name="settings_cat_engines">引擎</string>
+    <string name="settings_enable_ja_title">日语引擎 (chibi-tts)</string>
+    <string name="settings_enable_neutts_title">中英文引擎 (NeuTTS)</string>
+    <string name="settings_summary_on">已启用</string>
+    <string name="settings_summary_off">已禁用</string>
+    <string name="settings_pref_neutts_en">默认音色 (英文)</string>
+    <string name="settings_pref_neutts_zh">默认音色 (中文)</string>
+    <string name="settings_pref_engine_status">模型状态</string>
+    <string name="settings_pref_download_neutts">下载 NeuTTS 模型</string>
+    <string name="settings_pref_import_mtv">添加 NeuTTS 音色 (.mtv)</string>
+    <string name="settings_pref_import_mtv_summary">导入带文字转录的 .mtv 音色</string>
+    <string name="settings_cat_voice">语音</string>
+    <string name="settings_pref_default_voice">默认音色</string>
+    <string name="settings_dialog_default_voice_title">默认音色（点击试听）</string>
+    <string name="settings_pref_reader">读音引擎</string>
+    <string name="settings_pref_sample">播放示例</string>
+    <string name="settings_pref_sample_summary">使用当前音色和音质设置试听</string>
+    <string name="settings_pref_custom_text">播放任意文本</string>
+    <string name="settings_pref_custom_text_summary">测试播放输入或粘贴的文本</string>
+    <string name="settings_cat_models">语音模型 (.gguf)</string>
+    <string name="settings_pref_remote_catalog">从音色目录下载</string>
+    <string name="settings_pref_remote_catalog_summary">从 NovelSpeaker-VoiceCatalog (GitHub) 试听并添加</string>
+    <string name="settings_pref_add_model">添加语音模型 (.gguf)</string>
+    <string name="settings_pref_add_model_summary">导入外部 chibi-tts GGUF</string>
+    <string name="settings_pref_manage_models">管理已添加的模型</string>
+    <string name="settings_cat_tuning">音质与停顿</string>
+    <string name="settings_pref_pitch_range">音调范围</string>
+    <string name="settings_pref_sentence_pause">句间停顿</string>
+    <string name="settings_pref_comma_pause">逗号停顿</string>
+    <string name="settings_pref_gain">音量增益</string>
+    <string name="settings_pref_reset_tuning">恢复默认音质参数</string>
+    <string name="settings_toast_tuning_reset">音质参数已恢复默认</string>
+    <string name="settings_cat_dict">自定义词典</string>
+    <string name="settings_pref_import_file">从文件导入 (TSV)</string>
+    <string name="settings_pref_import_clipboard">从剪贴板导入</string>
+    <string name="settings_pref_import_clipboard_summary">每行一条：单词&lt;TAB&gt;读音</string>
+    <string name="settings_pref_clear_dict">清空自定义词典</string>
+    <string name="settings_cat_other">其他</string>
+    <string name="settings_pref_sys_tts">Android 的 TTS 设置</string>
+    <string name="settings_pref_sys_tts_summary">切换首选引擎</string>
+    <string name="settings_pref_debug">调试</string>
+    <string name="settings_model_status_yes">NeuTTS 模型已就绪</string>
+    <string name="settings_model_status_no">无 NeuTTS 模型 (%1$s)</string>
+    <string name="settings_status_summary">日语: %1$s / 中英文: %2$s / %3$s</string>
+    <string name="settings_state_loaded">已加载</string>
+    <string name="settings_state_released">已释放</string>
+    <string name="settings_status_last_release"> / 最近释放: %1$s %2$s</string>
+    <string name="settings_download_ready">已下载 (约 75 MB)</string>
+    <string name="settings_download_missing">未下载: %1$s</string>
+    <string name="settings_custom_voices_summary">当前 %1$d 个自定义音色</string>
+    <string name="settings_external_models_summary">当前 %1$d 个外部模型（共 %2$d 个音色）</string>
+    <string name="settings_dict_summary">当前 %1$d 个词条 (单词&lt;TAB&gt;读音)</string>
+    <string name="settings_cat_add">添加</string>
+    <string name="settings_pref_add_from_file">添加语音模型 (.gguf)</string>
+    <string name="settings_pref_add_from_file_summary">从文件导入</string>
+    <string name="settings_cat_imported">已导入模型</string>
+    <string name="settings_empty_models_title">没有外部模型</string>
+    <string name="settings_empty_models_summary">请从上方项目添加 .gguf</string>
+    <string name="settings_none">(无)</string>
+    <string name="settings_model_row_summary">%1$.1f MB · 已启用: %2$s (%3$d/%4$d)</string>
+    <string name="settings_cat_diag">运行与基准测试</string>
+    <string name="settings_pref_status">状态 / 测量结果</string>
+    <string name="settings_pref_mode">运行模式</string>
+    <string name="settings_pref_stop">停止</string>
+    <string name="settings_pref_stop_summary">停止正在播放的语音</string>
+    <string name="settings_pref_long">长文本测试 (TTFA 测量)</string>
+    <string name="settings_pref_long_summary">用 56 字长文本测量开始发声时间</string>
+    <string name="sample_preview">こんにちは。今日はいい天気ですね。</string>
+    <string name="sample_short">今日はいい天気ですね。ちびティーティーエスで読み上げています。</string>
+    <string name="sample_long">今日の東京の天気は朝からよく晴れていて、午後からは少し風が強くなる見込みなので、上着を持って出かけると安心です。</string>
+    <string name="release_reason_idle">空闲超时</string>
+    <string name="release_reason_unbind">解绑</string>
+    <string name="release_reason_trim">内存不足</string>
+    <string name="release_reason_low_memory">内存不足</string>
+    <string name="release_reason_destroy">销毁</string>
+    <string name="rc_search_hint">搜索音色（例：旁白、儿童、上司）</string>
+    <string name="rc_filter_all">全部</string>
+    <string name="rc_filter_female">女声</string>
+    <string name="rc_filter_male">男声</string>
+    <string name="rc_status_loading_local">正在获取目录...</string>
+    <string name="rc_status_loading_github">正在从 GitHub 获取目录...</string>
+    <string name="rc_status_fetch_failed">获取失败: %1$s</string>
+    <string name="rc_toast_catalog_failed">获取目录失败: %1$s</string>
+    <string name="rc_status_count">NovelSpeaker-VoiceCatalog: %1$d / %2$d 个音色</string>
+    <string name="rc_toast_preview_fetch_failed">试听获取失败: %1$s</string>
+    <string name="rc_toast_preview_play_failed">试听播放失败</string>
+    <string name="rc_toast_preview_play_error">试听播放失败: %1$s</string>
+    <string name="rc_toast_other_downloading">正在下载另一个模型</string>
+    <string name="rc_download_message">%1$s\n大小: %2$.1f MB (int4 GGUF)\n保存名: %3$s\n许可证: Apache-2.0%4$s</string>
+    <string name="rc_download_message_installed">\n\n已安装。要重新下载并覆盖吗？</string>
+    <string name="rc_title_redownload">重新下载模型</string>
+    <string name="rc_title_download_model">下载语音模型</string>
+    <string name="rc_toast_added">已添加: %1$s</string>
+    <string name="rc_toast_download_failed">下载失败: %1$s</string>
+    <string name="rc_row_size_installed">%1$.1f MB · 已安装</string>
+    <string name="rc_row_size">%1$.1f MB</string>
+    <string name="rc_btn_installed">已安装</string>
+    <string name="rc_btn_add">添加</string>
+    <string name="rvc_err_mkdir">无法创建保存文件夹</string>
+    <string name="rvc_err_sha">SHA-256 校验失败</string>
+    <string name="rvc_err_invalid_gguf">不是有效的 chibi-tts GGUF 文件</string>
+    <string name="rvc_err_save_model">模型文件保存失败</string>
+    <string name="rvc_err_no_preview_url">没有试听音频 URL</string>
+    <string name="rvc_err_cache_dir">无法创建缓存文件夹</string>
+    <string name="rvc_err_cache_save">试听缓存保存失败</string>
+    <string name="rvc_err_redirect_empty">重定向目标为空 (HTTP %1$d)</string>
+    <string name="rvc_err_redirect_limit">重定向次数超过上限</string>
+    <string name="neutts_model_missing">缺少 %1$s</string>
+    <string name="neutts_model_damaged">文件损坏 %1$s</string>
+    <string name="neutts_import_err_language">不支持的语言: %1$s</string>
+    <string name="neutts_import_err_transcript">文字转录为空</string>
+    <string name="neutts_import_err_save">无法保存音色</string>
+    <string-array name="reader_labels">
+        <item>LexiBit-Yomi (快速高精度，默认)</item>
+        <item>chibi-yomi (旧版)</item>
+    </string-array>
+    <string-array name="mode_labels">
+        <item>A: 1 线程 (仅句号)</item>
+        <item>B: 4 线程 (仅句号)</item>
+        <item>C: 4 线程 + 长句逗号分割 (默认)</item>
+    </string-array>
+    <string-array name="pitch_range_labels">
+        <item>0.70 (偏低)</item>
+        <item>0.85</item>
+        <item>1.00 (默认)</item>
+        <item>1.15</item>
+        <item>1.30 (偏高)</item>
+    </string-array>
+    <string-array name="sentence_pause_labels">
+        <item>80 ms (短)</item>
+        <item>120 ms</item>
+        <item>167 ms (默认)</item>
+        <item>250 ms</item>
+        <item>350 ms (长)</item>
+    </string-array>
+    <string-array name="comma_pause_labels">
+        <item>0 ms (无)</item>
+        <item>30 ms</item>
+        <item>50 ms (默认)</item>
+        <item>80 ms</item>
+        <item>120 ms (长)</item>
+    </string-array>
+    <string-array name="gain_labels">
+        <item>0.80x</item>
+        <item>1.00x (默认)</item>
+        <item>1.25x</item>
+        <item>1.50x</item>
+        <item>1.80x</item>
+    </string-array>
+</resources>

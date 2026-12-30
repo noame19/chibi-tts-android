@@ -83,8 +83,8 @@ public final class RemoteVoiceCatalog {
 
     private RemoteVoiceCatalog() {}
 
-    public static List<RemoteVoice> fetchCatalog() throws Exception {
-        byte[] raw = httpGetBytes(INDEX_URL);
+    public static List<RemoteVoice> fetchCatalog(Context ctx) throws Exception {
+        byte[] raw = httpGetBytes(ctx, INDEX_URL);
         String json = new String(raw, StandardCharsets.UTF_8);
         JSONArray arr = new JSONArray(json);
         List<RemoteVoice> list = new ArrayList<>(arr.length());
@@ -133,14 +133,14 @@ public final class RemoteVoiceCatalog {
     public static String downloadAndInstall(Context ctx, RemoteVoice rv, ProgressCallback cb) throws Exception {
         File dir = VoiceCatalog.modelsDir(ctx);
         if (!dir.exists() && !dir.mkdirs()) {
-            throw new IOException("保存先フォルダを作成できませんでした");
+            throw new IOException(ctx.getString(R.string.rvc_err_mkdir));
         }
         String fileName = rv.localFileName();
         File dst = new File(dir, fileName);
         File tmp = new File(dir, fileName + ".dl.tmp");
 
         MessageDigest md = MessageDigest.getInstance("SHA-256");
-        HttpURLConnection conn = openFollowingRedirects(rv.downloadUrl());
+        HttpURLConnection conn = openFollowingRedirects(ctx, rv.downloadUrl());
         try {
             long total = conn.getContentLengthLong();
             if (total <= 0) total = rv.bytes;
@@ -169,14 +169,14 @@ public final class RemoteVoiceCatalog {
             String got = toHex(md.digest());
             if (!got.equalsIgnoreCase(rv.sha256)) {
                 tmp.delete();
-                throw new IOException("SHA-256 検証に失敗しました");
+                throw new IOException(ctx.getString(R.string.rvc_err_sha));
             }
         }
 
         String[] voices = NativeTts.nativeInspectTtsFile(tmp.getAbsolutePath());
         if (voices == null || voices.length == 0) {
             tmp.delete();
-            throw new IOException("有効な chibi-tts GGUF ファイルではありません");
+            throw new IOException(ctx.getString(R.string.rvc_err_invalid_gguf));
         }
 
         if (dst.exists()) {
@@ -184,7 +184,7 @@ public final class RemoteVoiceCatalog {
         }
         if (!tmp.renameTo(dst)) {
             tmp.delete();
-            throw new IOException("モデルファイルの保存に失敗しました");
+            throw new IOException(ctx.getString(R.string.rvc_err_save_model));
         }
 
         Set<String> enabled = VoiceCatalog.defaultEnabledVoices(voices, new String[] { "yamato", "mio" });
@@ -194,11 +194,11 @@ public final class RemoteVoiceCatalog {
 
     public static File getOrDownloadPreviewWav(Context ctx, RemoteVoice rv) throws Exception {
         if (rv.referenceWav == null || rv.referenceWav.isEmpty()) {
-            throw new IOException("試聴用音声 URL がありません");
+            throw new IOException(ctx.getString(R.string.rvc_err_no_preview_url));
         }
         File cacheDir = new File(ctx.getCacheDir(), "voice_preview");
         if (!cacheDir.exists() && !cacheDir.mkdirs()) {
-            throw new IOException("キャッシュフォルダを作成できませんでした");
+            throw new IOException(ctx.getString(R.string.rvc_err_cache_dir));
         }
         String safeId = (rv.id != null && !rv.id.isEmpty())
             ? rv.id.replaceAll("[^a-zA-Z0-9._-]", "_")
@@ -209,7 +209,7 @@ public final class RemoteVoiceCatalog {
         }
 
         File tmp = new File(cacheDir, safeId + ".wav.tmp");
-        HttpURLConnection conn = openFollowingRedirects(rv.referenceWav);
+        HttpURLConnection conn = openFollowingRedirects(ctx, rv.referenceWav);
         try (InputStream in = conn.getInputStream();
              FileOutputStream out = new FileOutputStream(tmp)) {
             byte[] buf = new byte[16384];
@@ -229,13 +229,13 @@ public final class RemoteVoiceCatalog {
         }
         if (!tmp.renameTo(dst)) {
             tmp.delete();
-            throw new IOException("試聴キャッシュの保存に失敗しました");
+            throw new IOException(ctx.getString(R.string.rvc_err_cache_save));
         }
         return dst;
     }
 
-    private static byte[] httpGetBytes(String urlStr) throws IOException {
-        HttpURLConnection conn = openFollowingRedirects(urlStr);
+    private static byte[] httpGetBytes(Context ctx, String urlStr) throws IOException {
+        HttpURLConnection conn = openFollowingRedirects(ctx, urlStr);
         try (InputStream in = conn.getInputStream();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buf = new byte[16384];
@@ -249,7 +249,7 @@ public final class RemoteVoiceCatalog {
         }
     }
 
-    private static HttpURLConnection openFollowingRedirects(String urlStr) throws IOException {
+    private static HttpURLConnection openFollowingRedirects(Context ctx, String urlStr) throws IOException {
         String current = urlStr;
         for (int i = 0; i <= MAX_REDIRECTS; i++) {
             HttpURLConnection conn = (HttpURLConnection) new URL(current).openConnection();
@@ -266,7 +266,7 @@ public final class RemoteVoiceCatalog {
                 String loc = conn.getHeaderField("Location");
                 conn.disconnect();
                 if (loc == null || loc.isEmpty()) {
-                    throw new IOException("リダイレクト先が空です (HTTP " + code + ")");
+                    throw new IOException(ctx.getString(R.string.rvc_err_redirect_empty, code));
                 }
                 current = new URL(new URL(current), loc).toString();
                 continue;
@@ -277,7 +277,7 @@ public final class RemoteVoiceCatalog {
             }
             return conn;
         }
-        throw new IOException("リダイレクト回数が上限を超えました");
+        throw new IOException(ctx.getString(R.string.rvc_err_redirect_limit));
     }
 
     private static String toHex(byte[] bytes) {

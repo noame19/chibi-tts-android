@@ -157,7 +157,7 @@ public final class VoiceCatalog {
             String raw = base[i];
             String vname = ChibiTtsService.VOICE_PREFIX + raw;
             usedNames.add(vname);
-            entries.add(new VoiceEntry(vname, raw, raw + ctx.getString(R.string.voice_builtin_suffix), null, i));
+            entries.add(new VoiceEntry(vname, raw, raw + " " + ctx.getString(R.string.voice_builtin_suffix), null, i));
         }
 
         for (ModelInfo mi : listExternalModels(ctx)) {

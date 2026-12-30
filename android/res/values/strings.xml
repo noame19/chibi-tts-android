@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">chibi-tts</string>
     <string name="sample_text">This is a sample of Japanese speech synthesis by tiny-tts-android.</string>
-    <string name="voice_builtin_suffix"> (Built-in)</string>
+    <string name="voice_builtin_suffix">(Built-in)</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_decide">OK</string>
     <string name="common_save">Save</string>
@@ -33,9 +33,9 @@
     <string name="settings_toast_no_voices">No voices available</string>
     <string name="settings_neutts_preview_en">Hello. This is the English voice preview.</string>
     <string name="settings_neutts_preview_zh">你好，这是中文语音试听。</string>
-    <string name="settings_neutts_lang_en_suffix"> (English)</string>
+    <string name="settings_neutts_lang_en_suffix">(English)</string>
     <string name="settings_neutts_lang_zh_suffix"> (Chinese)</string>
-    <string name="settings_custom_voice_suffix"> [Custom]</string>
+    <string name="settings_custom_voice_suffix">[Custom]</string>
     <string name="settings_neutts_en_title">Default voice (English)</string>
     <string name="settings_neutts_zh_title">Default voice (Chinese)</string>
     <string name="settings_toast_downloading">Download in progress</string>
@@ -114,7 +114,7 @@
     <string name="settings_status_summary">Japanese: %1$s / Chinese/English: %2$s / %3$s</string>
     <string name="settings_state_loaded">loaded</string>
     <string name="settings_state_released">released</string>
-    <string name="settings_status_last_release"> / last release: %1$s %2$s</string>
+    <string name="settings_status_last_release">/ last release: %1$s %2$s</string>
     <string name="settings_download_ready">Downloaded (about 75 MB)</string>
     <string name="settings_download_missing">Not downloaded: %1$s</string>
     <string name="settings_custom_voices_summary">%1$d custom voices</string>

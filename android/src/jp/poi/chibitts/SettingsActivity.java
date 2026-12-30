@@ -298,8 +298,8 @@ public class SettingsActivity extends Activity {
         String[] labels = new String[entries.size()];
         for (int i = 0; i < entries.size(); i++) {
             String sn = entries.get(i).shortName;
-            labels[i] = sn + ("en".equals(lang) ? getString(R.string.settings_neutts_lang_en_suffix) : getString(R.string.settings_neutts_lang_zh_suffix))
-                + (sn.startsWith("custom-") ? getString(R.string.settings_custom_voice_suffix) : "");
+            labels[i] = sn + " " + ("en".equals(lang) ? getString(R.string.settings_neutts_lang_en_suffix) : getString(R.string.settings_neutts_lang_zh_suffix))
+                + (sn.startsWith("custom-") ? " " + getString(R.string.settings_custom_voice_suffix) : "");
         }
         String cur = prefs().getString(key, entries.get(0).shortName);
         int checked = 0;
@@ -981,7 +981,7 @@ public class SettingsActivity extends Activity {
             String ntState = act.getString(ntLoaded ? R.string.settings_state_loaded : R.string.settings_state_released);
             String statusText = act.getString(R.string.settings_status_summary, jaState, ntState, modelText);
             if (!reason.isEmpty() && updated > 0) {
-                statusText += act.getString(R.string.settings_status_last_release,
+                statusText += " " + act.getString(R.string.settings_status_last_release,
                     act.releaseReasonLabel(reason), DateFormat.format("HH:mm:ss", updated));
             }
             pEngineStatus.setSummary(statusText);

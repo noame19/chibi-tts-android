@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">chibi-tts</string>
     <string name="sample_text">这是 tiny-tts-android 的日语语音合成示例。</string>
-    <string name="voice_builtin_suffix"> (内置)</string>
+    <string name="voice_builtin_suffix">(内置)</string>
     <string name="common_cancel">取消</string>
     <string name="common_decide">确定</string>
     <string name="common_save">保存</string>
@@ -34,8 +34,8 @@
     <string name="settings_neutts_preview_en">Hello. This is the English voice preview.</string>
     <string name="settings_neutts_preview_zh">你好，这是中文语音试听。</string>
     <string name="settings_neutts_lang_en_suffix"> (英文)</string>
-    <string name="settings_neutts_lang_zh_suffix"> (中文)</string>
-    <string name="settings_custom_voice_suffix"> [自定义]</string>
+    <string name="settings_neutts_lang_zh_suffix">(中文)</string>
+    <string name="settings_custom_voice_suffix">[自定义]</string>
     <string name="settings_neutts_en_title">默认音色 (英文)</string>
     <string name="settings_neutts_zh_title">默认音色 (中文)</string>
     <string name="settings_toast_downloading">正在下载</string>
@@ -114,7 +114,7 @@
     <string name="settings_status_summary">日语: %1$s / 中英文: %2$s / %3$s</string>
     <string name="settings_state_loaded">已加载</string>
     <string name="settings_state_released">已释放</string>
-    <string name="settings_status_last_release"> / 最近释放: %1$s %2$s</string>
+    <string name="settings_status_last_release">/ 最近释放: %1$s %2$s</string>
     <string name="settings_download_ready">已下载 (约 75 MB)</string>
     <string name="settings_download_missing">未下载: %1$s</string>
     <string name="settings_custom_voices_summary">当前 %1$d 个自定义音色</string>

@@ -93,7 +93,7 @@ struct Engine {
 }
 
 #[cfg(target_os = "android")]
-extern "C" {
+unsafe extern "C" {
     fn mallopt(param: i32, value: i32) -> i32;
 }
 

@@ -27,6 +27,18 @@ Model weights and dictionaries (fetched via fetch-models.sh):
     BabelStone IDS, JSUT-label, KWDLC, KWAC, ROHAN4600, and Wikimedia
     Japanese Wikipedia attributions.
 
+NeuTTS Mini 1 (en/zh engine):
+- neuphonic/neutts runtime (NeuTTS Open License 1.1)
+  https://github.com/neuphonic/neutts
+  Runtime source is fetched at build time from commit
+  dfd1c3c88297c190f69ca6b7f7b3431373a211fa and built into libneutts.so.
+  License and third-party notices are bundled in APK assets/neutts-licenses/.
+- neuphonic/neutts-mini-1 model weights (NeuTTS Open License 1.1)
+  https://huggingface.co/neuphonic/neutts-mini-1
+  Downloaded on user request from GitHub release models-v1 with SHA-256 checks.
+- neuphonic/neutts built-in .mtv voices (NeuTTS Open License 1.1 / CC0 1.0)
+  https://github.com/neuphonic/neutts/tree/main/neutts/voices
+
 Optional online voice catalog (downloaded on user request at runtime):
 - limura/NovelSpeaker-VoiceCatalog (chibi-tts model weights: Apache License 2.0)
   https://github.com/limura/NovelSpeaker-VoiceCatalog

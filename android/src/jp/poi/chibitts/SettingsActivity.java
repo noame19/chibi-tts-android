@@ -22,6 +22,7 @@ import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.text.InputType;
 import android.text.format.DateFormat;
+import android.util.Log;
 import android.view.MenuItem;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -126,6 +127,14 @@ public class SettingsActivity extends Activity {
                     }
                 });
                 ttsReady = true;
+                if (tts.getVoices() != null) {
+                    StringBuilder sb = new StringBuilder();
+                    for (Voice v : tts.getVoices()) {
+                        if (sb.length() > 0) sb.append(',');
+                        sb.append(v.getName()).append('@').append(v.getLocale().toLanguageTag());
+                    }
+                    Log.i("ChibiTtsSettings", "voices=" + sb);
+                }
                 updateStatus("準備完了 (24 kHz / int8)");
             } else {
                 updateStatus("初期化失敗 (" + status + ")");
@@ -331,6 +340,7 @@ public class SettingsActivity extends Activity {
             return;
         }
         modelDownloading = true;
+        long startNs = System.nanoTime();
         updateStatus("NeuTTS モデルをダウンロード中...");
         new Thread(() -> {
             try {
@@ -338,10 +348,12 @@ public class SettingsActivity extends Activity {
                     int pct = total > 0 ? (int)(done * 100 / total) : 0;
                     updateStatus("NeuTTS モデル (" + stage + "): " + pct + "%");
                 });
+                long ms = (System.nanoTime() - startNs) / 1_000_000L;
+                Log.i("ChibiTtsSettings", "neu model download done in " + ms + "ms");
                 runOnUiThread(() -> {
                     modelDownloading = false;
-                    Toast.makeText(this, "NeuTTS モデルをダウンロードしました", Toast.LENGTH_LONG).show();
-                    updateStatus("NeuTTS モデル取得完了");
+                    Toast.makeText(this, "NeuTTS モデルをダウンロードしました (" + ms + " ms)", Toast.LENGTH_LONG).show();
+                    updateStatus("NeuTTS モデル取得完了 (" + ms + " ms)");
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {

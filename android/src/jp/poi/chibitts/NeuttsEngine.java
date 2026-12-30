@@ -479,6 +479,7 @@ public final class NeuttsEngine {
         final int maxBuf = Math.max(4096, callback.getMaxBufferSize());
         final long startNs = System.nanoTime();
         final long[] firstChunkMs = new long[] { -1L };
+        final long[] stats = new long[] { 0L, 0L, 0L };
         int rc = NeuttsTts.nativeSynthesize(
             text,
             e.language,
@@ -488,6 +489,15 @@ public final class NeuttsEngine {
             pcm -> {
                 if (firstChunkMs[0] < 0) {
                     firstChunkMs[0] = (System.nanoTime() - startNs) / 1_000_000L;
+                }
+                for (int i = 0; i + 1 < pcm.length; i += 2) {
+                    int lo = pcm[i] & 0xff;
+                    int hi = pcm[i + 1];
+                    int s = (short)((hi << 8) | lo);
+                    int a = Math.abs(s);
+                    if (a > stats[1]) stats[1] = a;
+                    stats[2] += (long) s * s;
+                    stats[0]++;
                 }
                 int offset = 0;
                 while (offset < pcm.length) {
@@ -507,9 +517,13 @@ public final class NeuttsEngine {
             callback.error();
             return rc;
         }
+        double rms = stats[0] > 0 ? Math.sqrt(stats[2] / (double) stats[0]) : 0.0;
+        long durationMs = stats[0] * 1000L / Math.max(1, sampleRate);
         Log.i(TAG, "neutts synth voice=" + e.voiceName + " lang=" + e.language
             + " speed=" + speed + " pitch=" + pitch
-            + " len=" + text.length() + " ttfa=" + firstChunkMs[0] + "ms total=" + totalMs + "ms rc=" + rc);
+            + " len=" + text.length() + " ttfa=" + firstChunkMs[0] + "ms total=" + totalMs + "ms rc=" + rc
+            + " sr=" + sampleRate + " samples=" + stats[0] + " duration=" + durationMs + "ms"
+            + " peak=" + stats[1] + " rms=" + String.format(Locale.US, "%.1f", rms));
         callback.done();
         return rc;
     }

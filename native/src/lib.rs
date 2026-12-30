@@ -92,6 +92,11 @@ struct Engine {
     custom_dict: RwLock<frontend::CustomDict>,
 }
 
+#[cfg(target_os = "android")]
+extern "C" {
+    fn mallopt(param: i32, value: i32) -> i32;
+}
+
 static ENGINE: RwLock<Option<Engine>> = RwLock::new(None);
 static CANCEL_GEN: AtomicU64 = AtomicU64::new(0);
 
@@ -591,6 +596,11 @@ pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeRelease(
     }
     lexibit::release();
     chibi_core::linear::shutdown();
+    #[cfg(target_os = "android")]
+    unsafe {
+        mallopt(-101, 0);
+        mallopt(-104, 0);
+    }
 }
 
 #[unsafe(no_mangle)]

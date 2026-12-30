@@ -3,6 +3,9 @@
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdlib.h>
+#ifdef __ANDROID__
+#include <malloc.h>
+#endif
 #include <string.h>
 
 #include "neutts.h"
@@ -228,6 +231,10 @@ JNIEXPORT void JNICALL Java_jp_poi_chibitts_NeuttsTts_nativeRelease(JNIEnv *env,
         g_model = NULL;
     }
     pthread_mutex_unlock(&g_lock);
+#ifdef __ANDROID__
+    mallopt(M_PURGE, 0);
+    mallopt(M_PURGE_ALL, 0);
+#endif
 }
 
 JNIEXPORT jint JNICALL Java_jp_poi_chibitts_NeuttsTts_nativeSampleRate(JNIEnv *env, jclass cls) {

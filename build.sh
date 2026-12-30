@@ -94,6 +94,9 @@ cmake -S "$NEUTTS_SRC" -B "$NEUTTS_WORK" \
   -DGGML_CPU_KLEIDIAI=OFF
 cmake --build "$NEUTTS_WORK" --target neutts -j "$(nproc)"
 cp "$NEUTTS_WORK/libneutts.so" "$BUILD/lib/$ABI_DIR/libneutts.so"
+"$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded "$BUILD/lib/$ABI_DIR/libneutts.so"
+ls -lh "$BUILD/lib/$ABI_DIR/libneutts.so"
+"$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -d "$BUILD/lib/$ABI_DIR/libneutts.so" | grep NEEDED || true
 cp -R "$NEUTTS_WORK/neutts-data" "$BUILD/assets/neutts-data"
 for v in arthur nora wei lin jun; do
   cp "$ROOT_DIR/third_party/neutts-src/neutts/voices/$v.mtv" "$BUILD/assets/neutts/voices/$v.mtv"
@@ -104,6 +107,10 @@ done
   -lneutts -llog \
   -o "$BUILD/lib/$ABI_DIR/libneutts_jni.so" \
   "$ROOT_DIR/neutts/jni/neutts_jni.c"
+mkdir -p "$BUILD/assets/neutts-licenses"
+cp "$ROOT_DIR/third_party/neutts-src/runtime/LICENSE" "$BUILD/assets/neutts-licenses/"
+cp "$ROOT_DIR/third_party/neutts-src/runtime/THIRD_PARTY_NOTICES.md" "$BUILD/assets/neutts-licenses/"
+cp -R "$ROOT_DIR/third_party/neutts-src/runtime/licenses" "$BUILD/assets/neutts-licenses/"
 
 echo "[3/6] Compiling resources (aapt2)..."
 "$BT/aapt2" compile --dir "$ROOT_DIR/android/res" -o "$BUILD/res.zip"

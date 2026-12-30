@@ -518,10 +518,15 @@ pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeSampleRate(
     _env: JNIEnv,
     _class: JClass,
 ) -> jint {
-    ENGINE
+    let Ok(guard) = ENGINE.read() else {
+        return 24000;
+    };
+    let Some(engine) = guard.as_ref() else {
+        return 24000;
+    };
+    engine
+        .tts
         .read()
-        .ok()
-        .and_then(|g| g.as_ref().and_then(|e| e.tts.read().ok()))
         .map(|t| t.model.config.sample_rate as jint)
         .unwrap_or(24000)
 }
@@ -534,8 +539,11 @@ pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeVoices<'local>(
     let voices: Vec<String> = ENGINE
         .read()
         .ok()
-        .and_then(|g| g.as_ref().and_then(|e| e.tts.read().ok()))
-        .map(|t| t.model.config.voices.clone())
+        .and_then(|g| {
+            let engine = g.as_ref()?;
+            let tts = engine.tts.read().ok()?;
+            Some(tts.model.config.voices.clone())
+        })
         .unwrap_or_default();
     vec_to_jstring_array(&mut env, &voices)
 }

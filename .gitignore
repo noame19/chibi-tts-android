@@ -31,3 +31,7 @@ app/src/main/jniLibs/
 
 artifacts/
 .scratch/
+
+third_party/neutts-src/
+
+.build-neutts/

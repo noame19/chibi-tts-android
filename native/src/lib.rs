@@ -604,6 +604,19 @@ pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeRelease(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeClearScratch(
+    _env: JNIEnv,
+    _class: JClass,
+) {
+    lexibit::clear_scratch();
+    #[cfg(target_os = "android")]
+    unsafe {
+        mallopt(-101, 0);
+        mallopt(-104, 0);
+    }
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_jp_poi_chibitts_NativeTts_nativeCancel(
     _env: JNIEnv,
     _class: JClass,

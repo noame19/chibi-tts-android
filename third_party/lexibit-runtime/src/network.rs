@@ -61,6 +61,12 @@ thread_local! {
     static SCRATCH: RefCell<Scratch> = RefCell::default();
 }
 
+pub fn clear_scratch() {
+    SCRATCH.with(|s| {
+        *s.borrow_mut() = Scratch::default();
+    });
+}
+
 struct Linear {
     input: usize,
     output: usize,

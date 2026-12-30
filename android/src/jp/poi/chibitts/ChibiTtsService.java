@@ -525,32 +525,37 @@ public class ChibiTtsService extends TextToSpeechService {
         final long startNs = System.nanoTime();
         final long[] firstChunkMs = new long[] { -1L };
 
-        int rc = NativeTts.nativeSynthesize(
-            text,
-            entry.voiceIndex,
-            speed,
-            pitchShift,
-            pitchRange,
-            commaSplit,
-            sentencePauseMs,
-            commaPauseMs,
-            gain,
-            useLexibit,
-            pcm -> {
-                if (firstChunkMs[0] < 0) {
-                    firstChunkMs[0] = (System.nanoTime() - startNs) / 1_000_000L;
-                }
-                int offset = 0;
-                while (offset < pcm.length) {
-                    int len = Math.min(maxBuf, pcm.length - offset);
-                    if (callback.audioAvailable(pcm, offset, len) != TextToSpeech.SUCCESS) {
-                        NativeTts.nativeCancel();
-                        return;
+        int rc;
+        try {
+            rc = NativeTts.nativeSynthesize(
+                text,
+                entry.voiceIndex,
+                speed,
+                pitchShift,
+                pitchRange,
+                commaSplit,
+                sentencePauseMs,
+                commaPauseMs,
+                gain,
+                useLexibit,
+                pcm -> {
+                    if (firstChunkMs[0] < 0) {
+                        firstChunkMs[0] = (System.nanoTime() - startNs) / 1_000_000L;
                     }
-                    offset += len;
+                    int offset = 0;
+                    while (offset < pcm.length) {
+                        int len = Math.min(maxBuf, pcm.length - offset);
+                        if (callback.audioAvailable(pcm, offset, len) != TextToSpeech.SUCCESS) {
+                            NativeTts.nativeCancel();
+                            return;
+                        }
+                        offset += len;
+                    }
                 }
-            }
-        );
+            );
+        } finally {
+            NativeTts.nativeClearScratch();
+        }
 
         long totalMs = (System.nanoTime() - startNs) / 1_000_000L;
         String readerTag = useLexibit ? "lexibit" : "chibi";

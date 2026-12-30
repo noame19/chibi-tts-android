@@ -293,22 +293,28 @@ public class SettingsActivity extends Activity {
     }
 
     void showNeuttsVoiceDialog(String lang) {
-        final String[] shorts = "en".equals(lang)
-            ? new String[] { "arthur", "nora" }
-            : new String[] { "wei", "lin", "jun" };
+        final List<NeuttsEngine.VoiceEntry> entries = new java.util.ArrayList<>();
+        for (NeuttsEngine.VoiceEntry e : NeuttsEngine.allVoiceEntries(this)) {
+            if (lang.equals(e.language)) entries.add(e);
+        }
+        if (entries.isEmpty()) {
+            Toast.makeText(this, "音色がありません", Toast.LENGTH_SHORT).show();
+            return;
+        }
         final String key = "en".equals(lang) ? NeuttsEngine.KEY_DEFAULT_EN : NeuttsEngine.KEY_DEFAULT_ZH;
-        final String prefix = "en".equals(lang) ? NeuttsEngine.VOICE_PREFIX_EN : NeuttsEngine.VOICE_PREFIX_ZH;
         final String sample = "en".equals(lang)
             ? "Hello. This is the English voice preview."
             : "你好，这是中文语音试听。";
-        String[] labels = new String[shorts.length];
-        for (int i = 0; i < shorts.length; i++) {
-            labels[i] = shorts[i] + ("en".equals(lang) ? " (English)" : " (中文)");
+        String[] labels = new String[entries.size()];
+        for (int i = 0; i < entries.size(); i++) {
+            String sn = entries.get(i).shortName;
+            labels[i] = sn + ("en".equals(lang) ? " (English)" : " (中文)")
+                + (sn.startsWith("custom-") ? " [カスタム]" : "");
         }
-        String cur = prefs().getString(key, shorts[0]);
+        String cur = prefs().getString(key, entries.get(0).shortName);
         int checked = 0;
-        for (int i = 0; i < shorts.length; i++) {
-            if (shorts[i].equals(cur)) {
+        for (int i = 0; i < entries.size(); i++) {
+            if (entries.get(i).shortName.equals(cur)) {
                 checked = i;
                 break;
             }
@@ -318,10 +324,10 @@ public class SettingsActivity extends Activity {
             .setTitle("en".equals(lang) ? "既定の話者 (English)" : "既定の話者 (中文)")
             .setSingleChoiceItems(labels, checked, (d, which) -> {
                 selected[0] = which;
-                speakTextWithVoice(sample, "preview-" + lang, prefix + shorts[which]);
+                speakTextWithVoice(sample, "preview-" + lang, entries.get(which).voiceName);
             })
             .setPositiveButton("決定", (d, w) -> {
-                prefs().edit().putString(key, shorts[selected[0]]).apply();
+                prefs().edit().putString(key, entries.get(selected[0]).shortName).apply();
                 updateStatus(lastStatus);
             })
             .setNeutralButton("試聴", null)
@@ -329,7 +335,7 @@ public class SettingsActivity extends Activity {
             .setOnCancelListener(d -> stopSpeaking())
             .create();
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
-            speakTextWithVoice(sample, "preview-" + lang, prefix + shorts[selected[0]])
+            speakTextWithVoice(sample, "preview-" + lang, entries.get(selected[0]).voiceName)
         ));
         dialog.show();
     }

@@ -503,6 +503,10 @@ mod native_engine {
         }
     }
 
+    pub fn clear_scratch() {
+        lexibit_runtime::network::clear_scratch();
+    }
+
     pub fn read_to_layer1(sentence: &str) -> Result<Option<Layer1>, String> {
         let guard = ENGINE.read().map_err(|_| "lexibit lock".to_string())?;
         let engine = guard
@@ -527,12 +531,14 @@ mod native_engine {
 
     pub fn release() {}
 
+    pub fn clear_scratch() {}
+
     pub fn read_to_layer1(_sentence: &str) -> Result<Option<Layer1>, String> {
         Err("lexibit feature not enabled".into())
     }
 }
 
-pub use native_engine::{init, is_initialized, read_to_layer1, release};
+pub use native_engine::{clear_scratch, init, is_initialized, read_to_layer1, release};
 
 #[cfg(test)]
 mod tests {

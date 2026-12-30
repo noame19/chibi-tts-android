@@ -27,6 +27,7 @@ public final class NativeTts {
     public static native void nativeSetThreads(int threads);
     public static native int nativeSetCustomDict(String tsv);
     public static native void nativeCancel();
+    public static native void nativeClearScratch();
     public static native void nativeRelease();
     public static native int nativeSynthesize(
         String text,
